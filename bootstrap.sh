@@ -1,3 +1,6 @@
+# Copyright (c) 2025 Rakesh Ayolasomyajul
+# This project is licensed under the MIT License - see the LICENSE file for details.
+
 #!/bin/bash
 
 set -e
