@@ -83,14 +83,14 @@ sg docker -c "docker ps"
 # kubectl
 echo "Installing kubectl..."
 curl -LO "https://dl.k8s.io/release/$(curl -sL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
-rm kubectl
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+sudo rm kubectl
 
 # Minikube
 echo "Installing Minikube..."
 curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
-install minikube-linux-amd64 /usr/local/bin/minikube
-rm minikube-linux-amd64
+sudo install minikube-linux-amd64 /usr/local/bin/minikube
+sudo rm minikube-linux-amd64
 
 echo "Starting Minikube with 8GB memory and 4 CPUs..."
 minikube start --driver=docker --memory=8192 --cpus=4 --force
