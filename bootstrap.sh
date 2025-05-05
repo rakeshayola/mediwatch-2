@@ -46,6 +46,7 @@ if [ "$MODE" == "cleanup" ]; then
     # echo "Uninstalling Airflow namespace..."
     helm uninstall airflow -n airflow
     helm uninstall mlflow -n mlflow
+    helm uninstall jenkins -n jenkins
 
     echo "Stopping Minikube..."
     minikube stop || true
@@ -120,9 +121,7 @@ echo "Installing Apache Airflow via Helm..."
 kubectl create namespace airflow || true
 helm repo add apache-airflow https://airflow.apache.org
 helm repo update
-
 helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f config/aiflow_setting.yaml
-  
 echo "Waiting for Airflow webserver pod to be ready..."
 kubectl wait --namespace airflow --for=condition=Ready pod --selector=app.kubernetes.io/component=webserver --timeout=1200s
 echo "$(minikube ip) airflow.local" | sudo tee -a /etc/hosts
@@ -134,7 +133,17 @@ helm install mlflow -n mlflow config/mlflow/
 kubectlkubectl wait --namespace mlflow --for=condition=Ready pod --selector=app=mlflow  --timeout=600s
 echo "$(minikube ip) mlflow.local" | sudo tee -a /etc/hosts
 
+#Jenkins 
+echo "Installing Jenkins Helm..."
+helm repo add jenkins https://charts.jenkins.io
+helm repo update
+kubectl create namespace jenkins || true
+helm install jenkins jenkins/jenkins -n jenkins -f  config/jenkins_settings.yaml
+kubectl wait --namespace jenkins --for=condition=Ready pod --selector=app.kubernetes.io/component=jenkins-controller   --timeout=600s
+echo "$(minikube ip) jenkins.local" | sudo tee -a /etc/hosts
+
 echo "✅ Installation complete!"
 echo "🌐 Airflow: http://airflow.local/"
 echo "🌐 mlflow: http://mlflow.local)/"
+echo "🌐 mlflow: http://team.local)/"
 
