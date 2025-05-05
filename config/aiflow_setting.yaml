@@ -1,0 +1,91 @@
+executor: LocalExecutor
+
+webserver:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  livenessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 80
+  readinessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 60
+  startupProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 60
+
+scheduler:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+livenessProbe:
+  exec:
+    command:
+      - bash
+      - -c
+      - "pgrep -f 'airflow scheduler'"
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 60
+  failureThreshold: 10
+readinessProbe:
+  exec:
+    command:
+      - bash
+      - -c
+      - "pgrep -f 'airflow scheduler'"
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 60
+  failureThreshold: 10
+
+postgresql:
+  enabled: true
+  postgresql.auth.postgresPassword: airflow
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 200m
+      memory: 512Mi
+
+redis:
+  enabled: false
+
+flower:
+  enabled: false
+
+triggerer:
+  enabled: true
+  resources:
+    requests:
+      cpu: 100m 
+      memory: 256Mi
+    limits:
+      cpu: 200m
+      memory: 512Mi
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: nginx
+  web:
+    host: airflow.local
+  tls:
+    enabled: false  # Set to true only if you create a TLS secret
+
+
+
+

@@ -7,6 +7,21 @@ set -e
 
 MODE="$1"
 
+#---------------------
+# Helpers
+#---------------------
+START_TIME=$(date +%s)
+
+log_time() {
+    local END_TIME=$(date +%s)
+    local TASK=$1
+    local DURATION=$((END_TIME - START_TIME))
+    echo "✅ [$TASK] completed in $DURATION seconds"
+    START_TIME=$END_TIME
+}
+
+
+
 # ----------------------
 # OS Compatibility Check
 # ----------------------
@@ -29,7 +44,7 @@ if [ "$MODE" == "cleanup" ]; then
     echo "🧹 Cleaning up Minikube, Airflow, MLflow, Docker..."
 
     # echo "Uninstalling Airflow namespace..."
-    # kubectl delete namespace airflow --ignore-not-found
+    helm uninstall airflow -n airflow
 
     # echo "Removing MLflow script..."
     # rm -f ~/mlflow_start.sh
@@ -108,20 +123,8 @@ kubectl create namespace airflow || true
 helm repo add apache-airflow https://airflow.apache.org
 helm repo update
 
-helm upgrade --install airflow apache-airflow/airflow \
-  --namespace airflow \
-  --set executor=LocalExecutor \
-  --set airflow.image.tag=2.9.0 \
-  --set web.resources.requests.cpu=4000m \
-  --set web.resources.requests.memory=4Gi \
-  --set scheduler.resources.requests.cpu=4000m \
-  --set scheduler.resources.requests.memory=4Gi \
-  --set workers.resources.requests.cpu=4000m \
-  --set workers.resources.requests.memory=4Gi \
-  --set createUser=true \
-  --set defaultUser.username=admin \
-  --set defaultUser.password=admin
-
+helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f config/aiflow_setting.yaml
+  
 echo "Waiting for Airflow webserver pod to be ready..."
 kubectl wait --namespace airflow --for=condition=Ready pod --selector=app.kubernetes.io/component=webserver --timeout=600s
 
