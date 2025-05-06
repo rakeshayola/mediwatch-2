@@ -87,5 +87,8 @@ ingress:
     enabled: false  # Set to true only if you create a TLS secret
 
 
-
-
+dags:
+  persistence:
+    enabled: true
+    existingClaim: airflow-dags-pvc
+    
