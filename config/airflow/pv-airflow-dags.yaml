@@ -8,5 +8,5 @@ spec:
   accessModes:
     - ReadWriteMany
   hostPath:
-    path: /var/airflow-dags
+    path: /var/mw/airflow-dags
   persistentVolumeReclaimPolicy: Retain

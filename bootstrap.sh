@@ -44,13 +44,15 @@ if [ "$MODE" == "cleanup" ]; then
     echo "🧹 Cleaning up Minikube, Airflow, MLflow, Docker..."
 
     # echo "Uninstalling Airflow namespace..."
-    helm uninstall airflow -n airflow
-    helm uninstall mlflow -n mlflow
-    helm uninstall jenkins -n jenkins
+    helm uninstall airflow -n airflow  
+    helm uninstall mlflow -n mlflow  
+    helm uninstall jenkins -n jenkins  
 
     echo "Stopping Minikube..."
     minikube stop || true
     minikube delete || true
+    sudo rm -rf /var/mw
+    sudo mv /etc/hosts_bk /etc/hosts  2>/dev/null
 
     echo "Uninstalling Docker, Helm, kubectl, MLflow..."
     sudo apt-get remove --purge -y docker-ce docker-ce-cli containerd.io docker.io
@@ -107,7 +109,9 @@ sudo install minikube-linux-amd64 /usr/local/bin/minikube
 sudo rm minikube-linux-amd64
 
 echo "Starting Minikube with 8GB memory and 4 CPUs..."
-minikube start --driver=docker --memory=8192 --cpus=4 --force
+sudo mkdir -p /var/mw
+sudo cp /etc/hosts /etc/hosts_bk
+minikube start --driver=docker --memory=8192 --cpus=4 --mount --mount-string "/var/mw:/var/mw" --force
 
 echo "Enabling ingress..."
 minikube addons enable ingress
@@ -123,7 +127,7 @@ helm repo add apache-airflow https://airflow.apache.org
 helm repo update
 kubectl apply -f config/airflow/pv-airflow-dags.yaml
 kubectl apply -f config/airflow/pvc-airflow-dags.yaml
-sudo ln -s $PWD/airflow_dags /var/airflow_dags
+sudo ln -sf $PWD/airflow_dags /var/mw
 helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f config/airflow/aiflow_setting.yaml
 echo "Waiting for Airflow webserver pod to be ready..."
 kubectl wait --namespace airflow --for=condition=Ready pod --selector=app.kubernetes.io/component=webserver --timeout=1200s
