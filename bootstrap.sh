@@ -127,7 +127,9 @@ helm repo add apache-airflow https://airflow.apache.org
 helm repo update
 kubectl apply -f config/airflow/pv-airflow-dags.yaml
 kubectl apply -f config/airflow/pvc-airflow-dags.yaml
-sudo ln -sf $PWD/airflow_dags /var/mw
+sudo mkdir -p /var/mw/airflow_dags/
+sudo cp airflow_diags/*.py /var/mw/airflow_dags/
+sudo chmod 755 -R /var/mw/airflow_dags/
 helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f config/airflow/aiflow_setting.yaml
 echo "Waiting for Airflow webserver pod to be ready..."
 kubectl wait --namespace airflow --for=condition=Ready pod --selector=component=webserver --timeout=1200s
