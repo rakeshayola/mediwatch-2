@@ -130,7 +130,7 @@ kubectl apply -f config/airflow/pvc-airflow-dags.yaml
 sudo ln -sf $PWD/airflow_dags /var/mw
 helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f config/airflow/aiflow_setting.yaml
 echo "Waiting for Airflow webserver pod to be ready..."
-kubectl wait --namespace airflow --for=condition=Ready pod --selector=app.kubernetes.io/component=webserver --timeout=1200s
+kubectl wait --namespace airflow --for=condition=Ready pod --selector=component=webserver --timeout=1200s
 echo "$(minikube ip) airflow.local" | sudo tee -a /etc/hosts
 
 # MLflow
@@ -146,7 +146,7 @@ helm repo add jenkins https://charts.jenkins.io
 helm repo update
 kubectl create namespace jenkins || true
 helm install jenkins jenkins/jenkins -n jenkins -f  config/jenkins/jenkins_settings.yaml
-kubectl wait --namespace jenkins --for=condition=Ready pod --selector=app.kubernetes.io/component=jenkins-controller   --timeout=600s
+kubectl wait --namespace jenkins --for=condition=Ready pod --selector=component=jenkins-controller   --timeout=600s
 echo "$(minikube ip) jenkins.local" | sudo tee -a /etc/hosts
 
 echo "✅ Installation complete!"
