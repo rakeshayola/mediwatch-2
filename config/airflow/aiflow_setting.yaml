@@ -90,5 +90,9 @@ ingress:
 dags:
   persistence:
     enabled: true
-    existingClaim: airflow-dags-pvc
-    
+    existingClaim: airflow-dags-pvc  # Match PVC name
+    storageClassName: local-storage
+
+config:
+  core:
+    dag_dir_list_interval: 30
