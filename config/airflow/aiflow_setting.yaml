@@ -96,3 +96,12 @@ dags:
 config:
   core:
     dag_dir_list_interval: 30
+
+images:
+  airflow:
+    repository: my-airflow-mlflow
+    tag: latest
+
+migrations:
+  enabled: true
+  

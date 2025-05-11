@@ -44,9 +44,9 @@ if [ "$MODE" == "cleanup" ]; then
     echo "🧹 Cleaning up Minikube, Airflow, MLflow, Docker..."
 
     # echo "Uninstalling Airflow namespace..."
-    helm uninstall airflow -n airflow  
-    helm uninstall mlflow -n mlflow  
-    helm uninstall jenkins -n jenkins  
+    helm uninstall airflow -n airflow  --ignore-not-found 
+    helm uninstall mlflow -n mlflow  --ignore-not-found 
+    helm uninstall jenkins -n jenkins  --ignore-not-found 
 
     echo "Stopping Minikube..."
     minikube stop || true
@@ -126,13 +126,16 @@ kubectl create namespace airflow || true
 helm repo add apache-airflow https://airflow.apache.org
 helm repo update
 kubectl apply -f config/airflow/pv-airflow-dags.yaml
-kubectl apply -f config/airflow/pvc-airflow-dags.yaml
 sudo mkdir -p /var/mw/airflow_dags/
-sudo cp airflow_diags/*.py /var/mw/airflow_dags/
+sudo cp airflow_dags/*.py /var/mw/airflow_dags/
 sudo chmod 755 -R /var/mw/airflow_dags/
+#build airflow image 
+docker build -t my-airflow-mlflow:latest config/airflow/
+minikube image load my-airflow-mlflow:latest
+#install 
 helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f config/airflow/aiflow_setting.yaml
 echo "Waiting for Airflow webserver pod to be ready..."
-kubectl wait --namespace airflow --for=condition=Ready pod --selector=component=webserver --timeout=1200s
+kubectl wait --namespace airflow --for=condition=Ready pod --selector=component=webserver --timeout=600s
 echo "$(minikube ip) airflow.local" | sudo tee -a /etc/hosts
 
 # MLflow
