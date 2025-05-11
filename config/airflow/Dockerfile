@@ -1,5 +1,3 @@
-FROM apache/airflow:3.0.0
+FROM apache/airflow:2.10.5
 COPY requirements.txt /
-USER airflow 
 RUN pip install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" -r /requirements.txt
-
