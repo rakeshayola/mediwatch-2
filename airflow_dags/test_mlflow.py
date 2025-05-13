@@ -5,7 +5,7 @@ import mlflow
 
 # Function to log a simple MLflow run
 def mlflow_test_run():
-    mlflow.set_tracking_uri("http://mlflow.local")  # Update this if needed
+    mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")  # Update this if needed
     mlflow.set_experiment("Airflow_MLflow_Test")
 
     with mlflow.start_run(run_name="test_run_from_airflow"):
