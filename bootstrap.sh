@@ -116,6 +116,13 @@ minikube start --driver=docker --memory=8192 --cpus=4 --mount --mount-string "/v
 echo "Enabling ingress..."
 minikube addons enable ingress
 
+echo "Enabling metrics-server..."
+minikube addons enable metrics-server
+
+echo "Install k9s..."
+curl -sS https://webi.sh/k9s | bash
+source ~/.config/envman/PATH.env
+
 # Helm
 echo "Installing Helm..."
 curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
