@@ -7,7 +7,7 @@ webserver:
       memory: 1Gi
     limits:
       cpu: 500m
-      memory: 2:Gi
+      memory: 2Gi
   livenessProbe:
     initialDelaySeconds: 60
     periodSeconds: 30

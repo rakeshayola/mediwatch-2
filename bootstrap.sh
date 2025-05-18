@@ -79,7 +79,7 @@ echo "Updating system packages..."
 sudo apt-get update -y && sudo apt-get upgrade -y
 
 echo "Installing core dependencies..."
-sudo apt-get install -y curl apt-transport-https ca-certificates gnupg lsb-release software-properties-common
+sudo apt-get install -y curl apt-transport-https ca-certificates gnupg lsb-release software-properties-common make
 
 # Docker
 echo "Installing Docker (Docker CE)..."
@@ -133,14 +133,10 @@ kubectl create namespace airflow || true
 helm repo add apache-airflow https://airflow.apache.org
 helm repo update
 kubectl apply -f config/airflow/pv-airflow-dags.yaml
-sudo mkdir -p /var/mw/airflow_dags/
-sudo cp airflow_dags/*.py /var/mw/airflow_dags/
-sudo chmod 755 -R /var/mw/airflow_dags/
-#build airflow image 
-docker build -t my-airflow-mlflow:latest config/airflow/
-minikube image load my-airflow-mlflow:latest
-#install 
-helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f config/airflow/aiflow_setting.yaml
+#make dir sructure
+make copy-file
+#build and install airflow image 
+make all
 echo "Waiting for Airflow webserver pod to be ready..."
 kubectl wait --namespace airflow --for=condition=Ready pod --selector=component=webserver --timeout=600s
 echo "$(minikube ip) airflow.local" | sudo tee -a /etc/hosts

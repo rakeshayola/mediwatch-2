@@ -1,3 +1,6 @@
 mlflow
-papermill 
+papermill
+apache-airflow
 apache-airflow-providers-papermill
+apache-airflow-providers-common-compat
+
