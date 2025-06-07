@@ -11,7 +11,7 @@ all: build push helm
 # Build the Docker image
 build: 
 	@echo "Building Docker image $(TAG)..."
-	docker build -t $(TAG) config/airflow/	
+	docker build -t $(TAG) -f config/airflow/Dockerfile .
 
 # Push to Minikube (no actual push needed — Minikube uses local Docker registry)
 push: 
@@ -30,7 +30,8 @@ clean:
 
 copy-file: create-dir
 	sudo cp airflow_dags/*.py /var/mw/airflow_dags/
-	sudo cp scripts/*.py /var/mw/airflow_dags/scripts/
+	sudo cp airflow_dags/scripts/*.py /var/mw/airflow_dags/scripts/
+	#sudo cp airflow_dags/config/*.yaml /var/mw/airflow_dags/config/
 	sudo cp notebooks/*.ipynb /var/mw/airflow_dags/notebooks/
 	sudo chmod 775 -R /var/mw/airflow_dags/
 
@@ -41,6 +42,7 @@ create-dir:
 	sudo mkdir -p /var/mw/airflow_dags/output/
 	sudo mkdir -p /var/mw/airflow_dags/logs/
 	sudo mkdir -p /var/mw/airflow_dags/data/
+	sudo mkdir -p /var/mw/airflow_dags/config/
 
 
 .PHONY: all build push helm clean 

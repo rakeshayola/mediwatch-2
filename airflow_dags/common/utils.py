@@ -1,0 +1,41 @@
+import logging
+import logging.config
+import yaml
+import os
+import sys
+
+def init_logger(name: str = __name__):
+    config_path = "/opt/airflow/dags/config/logging.yaml"
+
+    if os.path.exists(config_path):
+        with open(config_path, 'r') as f:
+            config = yaml.safe_load(f.read())
+            logging.config.dictConfig(config)
+    else:
+        logging.basicConfig(
+            stream=sys.stdout,
+            level=logging.INFO,
+            format="%(asctime)s - %(levelname)s - %(message)s"
+        )
+    return logging.getLogger(name)
+
+def run_python_script(script_path):
+    import subprocess
+
+    logger = init_logger("runner")
+    logger.info(f"Running script: {script_path}")
+
+    result = subprocess.run(
+        ["python", script_path],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True
+    )
+
+    if result.stdout:
+        logger.info("Script STDOUT:\n%s", result.stdout)
+    if result.stderr:
+        logger.error("Script STDERR:\n%s", result.stderr)
+
+    if result.returncode != 0:
+        raise Exception(f"{script_path} failed with return code {result.returncode}")

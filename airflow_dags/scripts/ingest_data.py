@@ -6,15 +6,14 @@ import pandas as pd
 from pathlib import Path
 import logging
 import sys
+from common.utils import init_logger
 
-# Set up logging
-# Enable stdout logging
-logging.basicConfig(
-    stream=sys.stdout,
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
-)
-logger = logging.getLogger(__name__)
+logger = init_logger(__name__)
+
+logger.info("Starting data ingestion script...")
+
+# Your ingestion logic here
+
 
 data_path = "/opt/airflow/dags/data/"
 data_file = "diabetic_data.csv"
