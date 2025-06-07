@@ -32,7 +32,7 @@ copy-file: create-dir
 	sudo cp airflow_dags/*.py /var/mw/airflow_dags/
 	sudo cp scripts/*.py /var/mw/airflow_dags/scripts/
 	sudo cp notebooks/*.ipynb /var/mw/airflow_dags/notebooks/
-	sudo chmod 755 -R /var/mw/airflow_dags/
+	sudo chmod 775 -R /var/mw/airflow_dags/
 
 create-dir:
 	sudo mkdir -p /var/mw/airflow_dags/

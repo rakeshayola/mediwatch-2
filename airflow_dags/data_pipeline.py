@@ -4,8 +4,13 @@ from airflow.providers.papermill.operators.papermill import PapermillOperator
 from datetime import datetime
 import os
 import time
+import logging
 
-scripts_path = "python /opt/airflow/dags/scripts/"
+logger = logging.getLogger(__name__)
+# Set up logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+scripts_path = "/opt/airflow/dags/scripts/"
 notebook_path =  "/opt/airflow/dags/notebooks/"
 output_path =  "/opt/airflow/dags/output/"
 
@@ -14,8 +19,26 @@ default_args = {
     'retries': 1,
 }
 
-
 epoch = int(time.time())
+
+import subprocess
+
+def run_script(script_name):
+    logger.info(f"Running script: {script_name}")
+    result = subprocess.run(
+        ["python", f"{scripts_path}{script_name}"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True
+    )
+    if result.stdout:
+        logger.info(result.stdout)
+    
+    if result.stderr:
+        logger.error(result.stderr)
+    
+    if result.returncode != 0:
+        raise Exception(f"{script_name} failed with return code {result.returncode}")
 
 
 with DAG(
@@ -28,27 +51,19 @@ with DAG(
 
     def ingest_data():
         # Ingest data logic here
-        os.system(f"{scripts_path}ingest_data.py")
+        run_script("ingest_data.py")
 
     def evaluate_model():
-        os.system(f"{scripts_path}evaluate_model.py")
+        # Evaluate model logic here
+        run_script("evaluate_model.py")
 
     def deploy_model():
-        os.system(f"{scripts_path}deploy_model.py")
+        # Deploy model logic here
+        run_script("deploy_model.py")          
 
     ingest_task = PythonOperator(
         task_id='ingest_data',
         python_callable=ingest_data
-    )
-
-    train_task = PapermillOperator(
-        task_id="train_model",
-        input_nb=f"{notebook_path}data_load.ipynb",
-        output_nb=f"{output_path}train_model_output-{epoch}.ipynb",
-        parameters={
-            "date": "{{ ds }}",
-            "n_estimators": 150
-        },
     )
 
     evaluate_task = PythonOperator(
@@ -62,4 +77,4 @@ with DAG(
     )
 
     # Set task dependencies
-    ingest_task >> train_task >> evaluate_task >> deploy_task
+    ingest_task >> evaluate_task >> deploy_task
