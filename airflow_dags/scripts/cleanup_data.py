@@ -26,7 +26,7 @@ mw_data = pd.read_csv(data_path+data_file)
 # Data information.
 logger.info(mw_data.head(4))
 logger.info('------------ Shape ---------------------')
-logger.info("Shape : ",mw_data.shape)
+logger.info(mw_data.shape)
 logger.info(mw_data.value_counts('readmitted'))
 logger.info('------------ Info ---------------------')
 logger.info(mw_data.info())

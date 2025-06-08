@@ -62,7 +62,7 @@ clean:
 copy-file: create-dir
 	sudo cp airflow_dags/*.py $(DEPLOY_DIR)
 	sudo cp airflow_dags/scripts/*.py $(DEPLOY_DIR)/scripts/
-	#sudo cp airflow_dags/config/*.yaml $(DEPLOY_DIR)/config/
+	sudo cp airflow_dags/config/*.yaml $(DEPLOY_DIR)/config/
 	sudo cp notebooks/*.ipynb $(DEPLOY_DIR)/notebooks/
 	sudo chmod 775 -R $(DEPLOY_DIR)
 

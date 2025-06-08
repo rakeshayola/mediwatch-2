@@ -6,12 +6,14 @@ import os
 import time
 import logging
 from common.utils import run_python_script, init_logger
+from common.config_loader import ConfigLoader
 
 logger = init_logger(__name__)
 
-scripts_path = "/opt/airflow/dags/scripts/"
-notebook_path =  "/opt/airflow/dags/notebooks/"
-output_path =  "/opt/airflow/dags/output/"
+# Load configuration
+loader = ConfigLoader()
+config = loader.get()
+scripts_path = config.scripts_path
 
 default_args = {
     'start_date': datetime(2025, 1, 1),
@@ -22,39 +24,45 @@ epoch = int(time.time())
 
 
 with DAG(
-    'ml_pipeline_dag',
+    'data_pipeline_dag',
     default_args=default_args,
-    schedule_interval='@daily',
+    schedule_interval='@monthly',
     catchup=False,
-    description='End-to-end ML pipeline with notebook integration',
+    description='Downloads required data for ML learning',
+    tags=['data_pipeline', 'download_data', 'clean_data']
 ) as dag:
 
-    def ingest_data():
-        # Ingest data logic here
-        run_python_script(f"{scripts_path}ingest_data.py")
+    def download_data():
+        # Download data logic here
+        logger.info("Starting data download...")
+        run_python_script(f"{scripts_path}download_data.py")
 
-    def evaluate_model():
-        # Evaluate model logic here
-        run_python_script(f"{scripts_path}evaluate_model.py")
+    def clean_up_data():
+        # Clean up data logic here
+        logger.info("Cleaning up data...")
+        run_python_script(f"{scripts_path}cleanup_data.py")
 
-    def deploy_model():
-        # Deploy model logic here
-        run_python_script(f"{scripts_path}deploy_model.py")          
+    def model_ready_data():
+        # Prepare data for model training
+        logger.info("Preparing data for model training...")
+        run_python_script(f"{scripts_path}hot_encode_data.py")          
 
-    ingest_task = PythonOperator(
-        task_id='ingest_data',
-        python_callable=ingest_data
+    t_download_data = PythonOperator(
+        task_id='download_data',
+        python_callable=download_data
     )
 
-    evaluate_task = PythonOperator(
-        task_id='evaluate_model',
-        python_callable=evaluate_model
+    t_clean_up_data = PythonOperator(
+        task_id='clean_up_data',
+        python_callable=clean_up_data
     )
 
-    deploy_task = PythonOperator(
-        task_id='deploy_model',
-        python_callable=deploy_model
+    t_model_ready_model = PythonOperator(
+        task_id='model_ready_model',
+        python_callable=model_ready_data
     )
 
     # Set task dependencies
-    ingest_task >> evaluate_task >> deploy_task
+    t_download_data >> t_clean_up_data >> t_model_ready_model
+
+    
