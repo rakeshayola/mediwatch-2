@@ -7,16 +7,17 @@ from pathlib import Path
 import logging
 import sys
 from common.utils import init_logger
+from common.config_loader import ConfigLoader
 
 logger = init_logger(__name__)
 
 logger.info("Starting data ingestion script...")
 
 # Your ingestion logic here
-
-
-data_path = "/opt/airflow/dags/data/"
-data_file = "diabetic_data.csv"
+loader = ConfigLoader()
+config = loader.get()
+data_path = config.data_path
+data_file = config.data_file
 
 def import_data():
   zip_url = " https://www.kaggle.com/api/v1/datasets/download/brandao/diabetes"

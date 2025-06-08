@@ -4,6 +4,6 @@ apache-airflow
 apache-airflow-providers-papermill
 apache-airflow-providers-common-compat
 gdown
-
+category_encoders
 
 

@@ -10,6 +10,9 @@ VENV_DIR := .venv
 VENV_BIN := $(VENV_DIR)/bin
 PIP := $(VENV_BIN)/pip
 
+DEPLOY_DIR := /var/mw/airflow_dags
+DEV_DIR := /opt/airflow/dags
+
 .PHONY: psetup pclean pactivate
 
 psetup:
@@ -57,20 +60,35 @@ clean:
 	docker rmi $(TAG)
 
 copy-file: create-dir
-	sudo cp airflow_dags/*.py /var/mw/airflow_dags/
-	sudo cp airflow_dags/scripts/*.py /var/mw/airflow_dags/scripts/
-	#sudo cp airflow_dags/config/*.yaml /var/mw/airflow_dags/config/
-	sudo cp notebooks/*.ipynb /var/mw/airflow_dags/notebooks/
-	sudo chmod 775 -R /var/mw/airflow_dags/
+	sudo cp airflow_dags/*.py $(DEPLOY_DIR)
+	sudo cp airflow_dags/scripts/*.py $(DEPLOY_DIR)/scripts/
+	#sudo cp airflow_dags/config/*.yaml $(DEPLOY_DIR)/config/
+	sudo cp notebooks/*.ipynb $(DEPLOY_DIR)/notebooks/
+	sudo chmod 775 -R $(DEPLOY_DIR)
 
 create-dir:
-	sudo mkdir -p /var/mw/airflow_dags/
-	sudo mkdir -p /var/mw/airflow_dags/scripts/
-	sudo mkdir -p /var/mw/airflow_dags/notebooks/
-	sudo mkdir -p /var/mw/airflow_dags/output/
-	sudo mkdir -p /var/mw/airflow_dags/logs/
-	sudo mkdir -p /var/mw/airflow_dags/data/
-	sudo mkdir -p /var/mw/airflow_dags/config/
+	sudo mkdir -p $(DEPLOY_DIR)
+	sudo mkdir -p $(DEPLOY_DIR)/scripts/
+	sudo mkdir -p $(DEPLOY_DIR)/notebooks/
+	sudo mkdir -p $(DEPLOY_DIR)/output/
+	sudo mkdir -p $(DEPLOY_DIR)/logs/
+	sudo mkdir -p $(DEPLOY_DIR)/data/
+	sudo mkdir -p $(DEPLOY_DIR)/config/
 
+dev-copy-file: dev-create-dir
+	sudo cp airflow_dags/*.py $(DEV_DIR)
+	sudo cp airflow_dags/scripts/*.py $(DEV_DIR)/scripts/
+	sudo cp airflow_dags/config/*.yaml $(DEV_DIR)/config/
+	sudo cp notebooks/*.ipynb $(DEV_DIR)/notebooks/
+	sudo chmod 777 -R $(DEV_DIR)
 
-.PHONY: all build push helm clean psetup pclean
+dev-create-dir:
+	sudo mkdir -p $(DEV_DIR)
+	sudo mkdir -p $(DEV_DIR)/scripts/
+	sudo mkdir -p $(DEV_DIR)/notebooks/
+	sudo mkdir -p $(DEV_DIR)/output/
+	sudo mkdir -p $(DEV_DIR)/logs/
+	sudo mkdir -p $(DEV_DIR)/data/
+	sudo mkdir -p $(DEV_DIR)/config/
+
+.PHONY: all build push helm clean psetup pclean dev-create-dir dev-copy-file create-dir copy-file 

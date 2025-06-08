@@ -1,2 +1,4 @@
 k9s_linux_amd64.deb.1
 .venv/
+airflow_dags/airflow_common.egg-info
+airflow_dags/setup/build

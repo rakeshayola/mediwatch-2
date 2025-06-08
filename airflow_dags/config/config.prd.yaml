@@ -1,0 +1,11 @@
+# Configuration file for Airflow DAGs in production environment
+data_path: "/opt/airflow/dags/data/"
+scripts_path: "/opt/airflow/dags/scripts/"
+notebook_path:  "/opt/airflow/dags/notebooks/"
+output_path:  "/opt/airflow/dags/output/"
+data_file: "diabetic_data.csv"
+clean_data_file: diabetic_data_c.csv
+final_data_file: diabetic_data_f.csv
+new_data_file: diabetic_data_n.csv
+model_file: "diabetic_model.pkl"
+
