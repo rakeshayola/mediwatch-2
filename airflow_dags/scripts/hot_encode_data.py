@@ -22,7 +22,7 @@ logger.info("Starting data ingestion script...")
 loader = ConfigLoader()
 config = loader.get()
 data_path = config.data_path
-data_file = config.data_file
+data_file = config.clean_data_file
 
 # read the data
 logger.info(f"Reading data from {data_path}{data_file}")
@@ -116,12 +116,18 @@ mw_data_required['admited_value'] = mw_data_required['readmitted'].map(
     {'<30': 1, '>30': 2, 'NO': 0, 'No': 0,}
 )
 
-logger.info(mw_data_required.info())
-logger.info(mw_data_required.head())
+# data prep for mode evaluation
+drop_columns = ['diag_1', 'diag_2', 'diag_3','A1Cresult','diag_binary','race_?','gender_Unknown/Invalid','readmitted']
+
+clean_data= mw_data_required.drop(columns=drop_columns)
+clean_data.head()
+
+logger.info(clean_data.info())
+logger.info(clean_data.head())
 
 # Save the cleaned data
 output_file = os.path.join(data_path, config.final_data_file)
-mw_data_required.to_csv(output_file, index=False)
+clean_data.to_csv(output_file, index=False)
 logger.info(f"Final data saved to {output_file}")
 
 #clean intermediate files

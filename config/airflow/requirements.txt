@@ -5,5 +5,5 @@ apache-airflow-providers-papermill
 apache-airflow-providers-common-compat
 gdown
 category_encoders
-
-
+seaborn
+xgboost

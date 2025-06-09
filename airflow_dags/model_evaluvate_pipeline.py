@@ -17,7 +17,7 @@ scripts_path = config.scripts_path
 
 default_args = {
     'start_date': datetime(2025, 1, 1),
-    'retries': 1,
+    'retries': 0,
 }
 
 epoch = int(time.time())
@@ -35,7 +35,7 @@ with DAG(
 
     def model_evaluvate():
         # Deploy model logic here
-        run_python_script(f"{scripts_path}evaluate_model.py.py")          
+        run_python_script(f"{scripts_path}evaluate_model.py")          
 
     t_model_eval = PythonOperator(
         task_id='model_ready_model',
