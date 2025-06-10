@@ -25,3 +25,31 @@ spec:
     requests:
       storage: 1Gi
   volumeName: airflow-dags-pv
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: airflow-artifacts-pv
+spec:
+  storageClassName: standard
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: /var/mw/mlartifacts # Minikube path (create this dir first)
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-mlartifacts-pvc
+  namespace: airflow
+spec:
+  storageClassName: standard
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  volumeName: airflow-artifacts-pv

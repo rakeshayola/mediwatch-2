@@ -29,6 +29,14 @@ scheduler:
     limits:
       cpu: 500m
       memory: 2Gi
+  extraVolumes:
+    - name: mlartifacts
+      persistentVolumeClaim:
+        claimName: shared-mlartifacts-pvc
+  extraVolumeMounts:
+    - name: mlartifacts
+      mountPath: /mlartifacts
+
 livenessProbe:
   exec:
     command:
