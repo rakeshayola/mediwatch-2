@@ -143,7 +143,10 @@ echo "$(minikube ip) airflow.local" | sudo tee -a /etc/hosts
 
 # MLflow
 echo "Installing ML flow via Helm..."
+sudo mkdir -p /var/mw/mlartifacts
+sudo chmod 777 mlartifacts
 kubectl create namespace mlflow || true
+kubectl apply -f config/mlflow/pv-airflow.yaml
 helm install mlflow -n mlflow config/mlflow/
 kubectl wait --namespace mlflow --for=condition=Ready pod --selector=app=mlflow  --timeout=600s
 echo "$(minikube ip) mlflow.local" | sudo tee -a /etc/hosts

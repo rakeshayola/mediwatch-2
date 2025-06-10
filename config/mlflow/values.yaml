@@ -20,7 +20,16 @@ ingress:
 resources:
   limits:
     cpu: 500m
-    memory: 512Mi
+    memory: 2Gi
   requests:
     cpu: 250m
-    memory: 256Mi
+    memory: 1Gi
+
+mlflow:
+  backendStoreUri: sqlite:///mlflow.db
+  defaultArtifactRoot: file:/mlartifacts
+
+persistence:
+  mountPath: /mlartifacts
+  existingClaim: mlflow-artifacts-pvc
+

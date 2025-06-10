@@ -21,14 +21,15 @@ spec:
             - server
             - --host=0.0.0.0
             - --port=5000
-            - --backend-store-uri=sqlite:///mlflow.db
-            - --default-artifact-root=/mlartifacts
+            - --backend-store-uri={{ .Values.mlflow.backendStoreUri }}
+            - --default-artifact-root={{ .Values.mlflow.defaultArtifactRoot }}
           ports:
             - containerPort: 5000
           volumeMounts:
             - name: artifacts
-              mountPath: /mlartifacts
+              mountPath: {{ .Values.persistence.mountPath }}
           resources: {{- toYaml .Values.resources | nindent 12 }}
       volumes:
         - name: artifacts
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim }}
