@@ -10,39 +10,42 @@ from sklearn.preprocessing import label_binarize
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 import xgboost as xgb
+from mlflow.models import evaluate
 import joblib
 from common.config_loader import ConfigLoader
 from common.utils import init_logger
+import os
 
 logger = init_logger(__name__)
 logger.info("Starting model evaluation script...")
 
-# Your ingestion logic here
+# Load configuration and data
 loader = ConfigLoader()
 config = loader.get()
 data_path = config.data_path
 data_file = config.final_data_file
 
-
-#load the data from cvs
-df = pd.read_csv(data_path + data_file)
+df = pd.read_csv(os.path.join(data_path, data_file))
 columns_with_question = df.columns[(df == '?').any()].tolist()
 print("Columns with '?':", columns_with_question)
 
-
-
 # Features and target
-X = df.drop(columns=['diag_group','admited_value'])
+X = df.drop(columns=['diag_group', 'admited_value'])
 y = df['admited_value']
 
-# Train/Test split
+# Clean column names
 X.columns = X.columns.str.replace(r"[^\w]", "_", regex=True)
+
+# Train/Test split
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
 
-# Binarize the output for multi-class ROC AUC
+ml_eval = X_test.copy()
+ml_eval['admited_value'] = y_test 
+
+# Binarize for multi-class ROC AUC
 y_test_bin = label_binarize(y_test, classes=[0, 1, 2])
 
-# Define model configurations
+# Model configurations
 model_configs = {
     "RandomForest": {
         "model_class": RandomForestClassifier,
@@ -63,11 +66,11 @@ model_configs = {
     }
 }
 
-mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")  # Update this if needed
-#mlflow.set_tracking_uri("http://mlflow.local")  # Update this if needed
+# Set up MLflow
+mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
 mlflow.set_experiment("mediwatch_model_evaluation")
 
-# Train and log each model
+# Train, evaluate, and log each model
 for model_name, cfg in model_configs.items():
     model_cls = cfg["model_class"]
     param_grid = cfg["params"]
@@ -75,6 +78,7 @@ for model_name, cfg in model_configs.items():
     with mlflow.start_run(run_name=model_name):
         mlflow.set_tag("model_name", model_name)
 
+        # Grid search
         grid = GridSearchCV(model_cls(), param_grid, scoring='f1_macro', cv=3)
         grid.fit(X_train, y_train)
 
@@ -83,6 +87,7 @@ for model_name, cfg in model_configs.items():
         y_proba = best_model.predict_proba(X_test)
         roc_auc = roc_auc_score(y_test_bin, y_proba, average='macro', multi_class='ovr')
 
+        # Log model and params
         mlflow.log_params(grid.best_params_)
         mlflow.log_metric("roc_auc", roc_auc)
 
@@ -90,5 +95,19 @@ for model_name, cfg in model_configs.items():
             mlflow.xgboost.log_model(best_model, artifact_path="model")
         else:
             mlflow.sklearn.log_model(best_model, artifact_path="model")
+
+        # Load it back as a pyfunc model for evaluation
+        logged_model_uri = "runs:/{}/model".format(mlflow.active_run().info.run_id)
+        pyfunc_model = mlflow.pyfunc.load_model(logged_model_uri)
         
+       
+        # Evaluate and log charts/tables
+        eval_result = evaluate(
+            model=pyfunc_model,
+            data=ml_eval,
+            targets="admited_value",
+            model_type="classifier",
+            evaluators=["default"]
+            )
+
         logger.info(f"Logged {model_name} with ROC AUC: {roc_auc}")
