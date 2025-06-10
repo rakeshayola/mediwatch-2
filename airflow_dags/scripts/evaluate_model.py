@@ -63,8 +63,8 @@ model_configs = {
     }
 }
 
-#mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")  # Update this if needed
-mlflow.set_tracking_uri("http://mlflow.local")  # Update this if needed
+mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")  # Update this if needed
+#mlflow.set_tracking_uri("http://mlflow.local")  # Update this if needed
 mlflow.set_experiment("mediwatch_model_evaluation")
 
 # Train and log each model
