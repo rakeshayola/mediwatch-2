@@ -1,23 +1,30 @@
-# Upload to model registry or deploy to REST API
 import mlflow
+import mlflow.sklearn
+import mlflow.xgboost
 import joblib
+import os
+from mlflow.models import Model
 from common.config_loader import ConfigLoader
 from common.utils import init_logger
 
 logger = init_logger(__name__)
 logger.info("Starting model evaluation script...")
 
-# Your ingestion logic here
+# Load config
 loader = ConfigLoader()
 config = loader.get()
 output_path = config.output_path
 file_name = config.model_file
 
-client = mlflow.tracking.MlflowClient(tracking_uri="http://mlflow.mlflow.svc.cluster.local")  # Update this if needed
-# Get the experiment
-experiment = mlflow.get_experiment_by_name("mediwatch_model_evaluation")  # Adjust if needed
+mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
 
-# Find best run
+# Get experiment
+experiment = mlflow.get_experiment_by_name("mediwatch_model_evaluation")
+if experiment is None:
+    logger.error("Experiment 'mediwatch_model_evaluation' not found.")
+    raise ValueError("Experiment not found.")
+
+# Get best run by ROC AUC
 runs = mlflow.search_runs(
     experiment_ids=[experiment.experiment_id],
     filter_string="attributes.status = 'FINISHED'",
@@ -28,11 +35,26 @@ best_run = runs.iloc[0]
 best_run_id = best_run.run_id
 best_model_uri = f"runs:/{best_run_id}/model"
 
-# Load and save best model locally
-model = mlflow.sklearn.load_model(best_model_uri)
-joblib.dump(model, f"{output_path}{file_name}")
+logger.info(f"Best run found: {best_run_id}  uri: {best_model_uri}")
+
+# Get model flavor metadata
+model_metadata = Model.load(best_model_uri)
+flavors = model_metadata.flavors
+
+# Load model based on flavor
+if "sklearn" in flavors:
+    model = mlflow.sklearn.load_model(best_model_uri)
+    logger.info("Loaded model using sklearn flavor.")
+elif "xgboost" in flavors:
+    model = mlflow.xgboost.load_model(best_model_uri)
+    logger.info("Loaded model using xgboost flavor.")
+else:
+    raise ValueError("Unsupported model flavor found in best run.")
+
+# Save locally with joblib
+os.makedirs(output_path, exist_ok=True)
+joblib.dump(model, os.path.join(output_path, file_name))
 print(f"🏆 Best model from run {best_run_id} saved as {file_name} in {output_path}")
 
-# Optional: Register model
+# Optional: Register the model
 mlflow.register_model(best_model_uri, "BestClassifier")
-

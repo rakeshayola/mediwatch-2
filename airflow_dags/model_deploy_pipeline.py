@@ -17,7 +17,7 @@ scripts_path = config.scripts_path
 
 default_args = {
     'start_date': datetime(2025, 1, 1),
-    'retries': 1,
+    'retries': 0,
 }
 
 epoch = int(time.time())

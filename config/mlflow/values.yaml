@@ -26,7 +26,7 @@ resources:
     memory: 1Gi
 
 mlflow:
-  backendStoreUri: sqlite:///mlflow.db
+  backendStoreUri: sqlite:///mlartifacts/mlflow.db
   defaultArtifactRoot: file:/mlartifacts
 
 persistence:
