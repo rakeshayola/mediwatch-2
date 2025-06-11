@@ -1,17 +1,14 @@
 import mlflow
 import mlflow.sklearn
 import mlflow.xgboost
+import mlflow.pyfunc
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
+from mlflow import register_model
 from sklearn.model_selection import train_test_split, GridSearchCV
-from sklearn.metrics import classification_report, roc_auc_score, roc_curve, auc
+from sklearn.metrics import roc_auc_score, roc_curve, auc
 from sklearn.preprocessing import label_binarize
-from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 import xgboost as xgb
-from mlflow.models import evaluate
-import joblib
 from common.config_loader import ConfigLoader
 from common.utils import init_logger
 import os
@@ -43,7 +40,7 @@ ml_eval = X_test.copy()
 ml_eval['admited_value'] = y_test 
 
 # Binarize for multi-class ROC AUC
-y_test_bin = label_binarize(y_test, classes=[0, 1, 2])
+y_test_bin = label_binarize(y_test, classes=sorted(y.unique()))
 
 # Model configurations
 model_configs = {
@@ -61,13 +58,15 @@ model_configs = {
             "n_estimators": [50, 100],
             "max_depth": [3, 5],
             "eval_metric": ["logloss"],
-            "random_state": [42]
+            "random_state": [42],
+            "use_label_encoder": [False]
         }
     }
 }
 
 # Set up MLflow
-mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
+mlflow.set_tracking_uri("http://mlflow.local")
+#mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
 mlflow.set_experiment("mediwatch_model_evaluation")
 
 # Train, evaluate, and log each model
@@ -78,7 +77,6 @@ for model_name, cfg in model_configs.items():
     with mlflow.start_run(run_name=model_name):
         mlflow.set_tag("model_name", model_name)
 
-        # Grid search
         grid = GridSearchCV(model_cls(), param_grid, scoring='f1_macro', cv=3)
         grid.fit(X_train, y_train)
 
@@ -87,27 +85,32 @@ for model_name, cfg in model_configs.items():
         y_proba = best_model.predict_proba(X_test)
         roc_auc = roc_auc_score(y_test_bin, y_proba, average='macro', multi_class='ovr')
 
-        # Log model and params
         mlflow.log_params(grid.best_params_)
         mlflow.log_metric("roc_auc", roc_auc)
+
+        
+        # Your logged model URI
+        model_uri = f"runs:/{mlflow.active_run().info.run_id}/model"
+        # Register it under a name (creates new or new version)
+        result = mlflow.register_model(model_uri=model_uri, name="mediwatch-classifier")
+        print(f"Model registered as: {result.name}, version: {result.version}")
 
         if model_name == "XGBoost":
             mlflow.xgboost.log_model(best_model, artifact_path="model")
         else:
             mlflow.sklearn.log_model(best_model, artifact_path="model")
 
-        # Load it back as a pyfunc model for evaluation
-        logged_model_uri = "runs:/{}/model".format(mlflow.active_run().info.run_id)
+        # Load it back as a pyfunc model
+        logged_model_uri = f"runs:/{mlflow.active_run().info.run_id}/model"
         pyfunc_model = mlflow.pyfunc.load_model(logged_model_uri)
-        
-       
-        # Evaluate and log charts/tables
-        eval_result = evaluate(
+
+        # Evaluate using mlflow.evaluate
+        eval_result = mlflow.evaluate(
             model=pyfunc_model,
             data=ml_eval,
             targets="admited_value",
             model_type="classifier",
             evaluators=["default"]
-            )
+        )
 
         logger.info(f"Logged {model_name} with ROC AUC: {roc_auc}")
