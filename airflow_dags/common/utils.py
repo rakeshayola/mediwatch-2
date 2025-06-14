@@ -3,8 +3,9 @@ import logging.config
 import yaml
 import os
 import sys
+import argparse
 
-def init_logger(name: str = __name__):
+def init_logger(name: str = __name__, level: str = "INFO"):
     config_path = "/opt/airflow/dags/config/logging.yaml"
 
     if os.path.exists(config_path):
@@ -14,7 +15,7 @@ def init_logger(name: str = __name__):
     else:
         logging.basicConfig(
             stream=sys.stdout,
-            level=logging.INFO,
+            level=level,
             format="%(asctime)s - %(levelname)s - %(message)s"
         )
     return logging.getLogger(name)
@@ -39,3 +40,14 @@ def run_python_script(script_path):
 
     if result.returncode != 0:
         raise Exception(f"{script_path} failed with return code {result.returncode}")
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Train models and evaluate them.")
+    parser.add_argument("--localrun", action="store_true", help="Run in local mode (default is False)")
+    parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+    args = parser.parse_args()
+    if args.debug:
+        init_logger(level=logging.DEBUG)
+    else:
+        init_logger(level=logging.INFO)
+    return args

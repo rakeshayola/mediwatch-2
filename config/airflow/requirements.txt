@@ -7,3 +7,5 @@ gdown
 category_encoders
 seaborn
 xgboost
+shap
+matplotlib

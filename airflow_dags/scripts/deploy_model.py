@@ -8,7 +8,7 @@ from common.config_loader import ConfigLoader
 from common.utils import init_logger
 
 logger = init_logger(__name__)
-logger.info("Starting model evaluation script...")
+logger.info("Starting deploy model script...")
 
 # Load config
 loader = ConfigLoader()
@@ -16,7 +16,9 @@ config = loader.get()
 output_path = config.output_path
 file_name = config.model_file
 
-mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
+# Set MLflow tracking URI
+mlflow.set_tracking_uri("http://mlflow.local")
+#mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
 
 # Get experiment
 experiment = mlflow.get_experiment_by_name("mediwatch_model_evaluation")
@@ -32,6 +34,7 @@ runs = mlflow.search_runs(
 )
 
 best_run = runs.iloc[0]
+logger.info("best runs ", runs)
 best_run_id = best_run.run_id
 best_model_uri = f"runs:/{best_run_id}/model"
 
