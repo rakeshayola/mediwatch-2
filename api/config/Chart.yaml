@@ -1,4 +1,6 @@
 apiVersion: v2
-name: mlflow-model-api
+name: mediwatch-api
 version: 0.1.0
-description: Helm chart for deploying MLflow model API with FastAPI
+description: Helm chart for deploying MLflow model API with FastAPIapiVersion
+type: application
+appVersion: "2.12.1"

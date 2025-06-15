@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  repository: yourrepo/mlflow-model-api
+  repository: mediwatch-rest-api
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -12,13 +12,18 @@ service:
 ingress:
   enabled: true
   className: nginx
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
-  hosts:
-    - host: mlflow-api.local
-      paths:
-        - path: /
-          pathType: Prefix
-  tls: []
+  host: mediwatchapi.local
+  path: /
+  annotations: {}
 
-resources: {}
+resources:
+  limits:
+    cpu: 500m
+    memory: 2Gi
+  requests:
+    cpu: 250m
+    memory: 1Gi
+
+persistence:
+  mountPath: opt/airflow/dags
+  existingClaim: api-pvc

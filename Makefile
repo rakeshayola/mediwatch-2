@@ -91,4 +91,36 @@ dev-create-dir:
 	sudo mkdir -p $(DEV_DIR)/data/
 	sudo mkdir -p $(DEV_DIR)/config/
 
-.PHONY: all build push helm clean psetup pclean dev-create-dir dev-copy-file create-dir copy-file 
+
+# build api
+
+# Configurable variables
+API_IMAGE_NAME := mediwatch-rest-api
+API_VERSION ?= latest
+API_VALUES_FILE := ./api/config/values.yaml
+API_TAG := $(API_IMAGE_NAME):$(API_VERSION)
+
+# Build the Docker image
+build-api: 
+	@echo "Building Docker image $(API_TAG)..."
+	docker build -t $(API_TAG) -f api/Dockerfile .
+	@echo "Pushing Docker image $(API_TAG) to Minikube..."
+	minikube image load $(API_TAG)
+
+install-api:
+	@echo "Installing/Upgrading Helm chart..."
+	kubectl apply -f ./api/pv-api.yaml
+	kubectl create namespace mediwatch || true
+	@echo "Installing/Upgrading Helm chart for Mediwatch API..."
+	@echo "Using image name: $(API_TAG)"
+	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(VERSION)
+
+# Clean up
+remove-api:
+	@echo "Removing image $(API_TAG)..."
+	docker rmi $(API_TAG)
+	helm uninstall mediwatch_api --namespace mediwatch  
+	minikube image rm $(API_TAG)
+
+
+.PHONY: build-api install-api remove-api
