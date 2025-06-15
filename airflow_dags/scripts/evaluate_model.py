@@ -12,6 +12,7 @@ import xgboost as xgb
 from mlflow.models.signature import infer_signature
 from common.config_loader import ConfigLoader
 from common.utils import init_logger
+from common.utils import get_valid_mlflow_urls
 
 logger = init_logger(__name__)
 logger.info("Starting model evaluation script...")
@@ -81,15 +82,11 @@ model_configs = {
     }
 }
 
-
-# run the evaluation
-
-
 # Set up MLflow
-mlflow.set_tracking_uri("http://mlflow.local")
-#:mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
+mlflow.set_tracking_uri(get_valid_mlflow_urls())
 mlflow.set_experiment("mediwatch_model_evaluation")
-
+mlflow.sklearn.autolog()
+mlflow.xgboost.autolog()
 # Train, evaluate, and log each model
 for model_name, cfg in model_configs.items():
     model_cls = cfg["model_class"]
@@ -114,37 +111,26 @@ for model_name, cfg in model_configs.items():
         input_example = X_test.iloc[:5]
 
         # Log model
+
         if model_name == "XGBoost":
             mlflow.xgboost.log_model(
                 best_model,
-                artifact_path="model",
+                name="model",
                 signature=signature,
-                input_example=input_example
             )
-        else:
+        else:   
             mlflow.sklearn.log_model(
                 best_model,
-                artifact_path="model",
+                name="model",
                 signature=signature,
-                input_example=input_example
             )
 
-        # Get model URI and register
         model_uri = f"runs:/{mlflow.active_run().info.run_id}/model"
-        try:
-            result = mlflow.register_model(model_uri=model_uri, name="mediwatch-classifier")
-            logger.info(f"Model registered: {result.name}, version {result.version}")
-        except Exception as e:
-            logger.error(f"Failed to register model: {e}")
-
-        # Load as PyFunc and evaluate
-        pyfunc_model = mlflow.pyfunc.load_model(model_uri)
         eval_result = mlflow.evaluate(
-            model=pyfunc_model,
+             model=model_uri,
             data=ml_eval,
             targets="admited_value",
             model_type="classifier",
             evaluator_config={"label_list": sorted(y.unique())}
         )
-
         logger.info(f"Logged {model_name} with ROC AUC: {roc_auc}")

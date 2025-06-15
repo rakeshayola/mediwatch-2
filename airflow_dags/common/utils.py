@@ -51,3 +51,23 @@ def parse_args():
     else:
         init_logger(level=logging.INFO)
     return args
+
+import requests
+
+def get_valid_mlflow_urls(timeout=5):
+    # Example usage
+    urls_to_check = ["http://mlflow.mlflow.svc.cluster.local","http://mlflow.local",]
+    
+    for url in urls_to_check:
+        try:
+            response = requests.get(url, timeout=timeout)
+            if response.status_code == 200:
+                print(f"{url} -> Reachable ✅")
+                return url
+            else:
+                print(f"{url} -> Responded with status code {response.status_code} ❌")
+        except requests.exceptions.RequestException as e:
+            print(f"{url} -> Connection failed: {e} ❌")
+    
+    raise ValueError("No valid MLflow URLs found. Please check your configuration.")
+    

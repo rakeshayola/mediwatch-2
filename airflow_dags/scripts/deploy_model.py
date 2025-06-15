@@ -6,6 +6,7 @@ import os
 from mlflow.models import Model
 from common.config_loader import ConfigLoader
 from common.utils import init_logger
+from common.utils import get_valid_mlflow_urls
 
 logger = init_logger(__name__)
 logger.info("Starting deploy model script...")
@@ -17,8 +18,8 @@ output_path = config.output_path
 file_name = config.model_file
 
 # Set MLflow tracking URI
-mlflow.set_tracking_uri("http://mlflow.local")
-#mlflow.set_tracking_uri("http://mlflow.mlflow.svc.cluster.local")
+mlflow.set_tracking_uri(get_valid_mlflow_urls())
+
 
 # Get experiment
 experiment = mlflow.get_experiment_by_name("mediwatch_model_evaluation")
