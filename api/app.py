@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
-import mlflow.pyfunc
 import pandas as pd
 import os
 from common.config_loader import ConfigLoader
+from common.utils import init_logger
+import joblib
 
 logger = init_logger(__name__)
 
@@ -13,11 +14,13 @@ config = loader.get()
 # Load the model configuration
 
 file_path = os.path.join(config.output_path,config.model_file)
+logger.info(f"Loading model from {file_path}")
 if not os.path.exists(file_path):
     raise FileNotFoundError(f"Model file not found: {file_path}")
 
 app = FastAPI()
-model = mlflow.pyfunc.load_model(file_path)
+model = joblib.load(file_path)
+
 
 class InputData(BaseModel):
     time_in_hospital: int
