@@ -20,18 +20,13 @@ config = loader.get()
 model = None
 try:
     logger.info("Attempting to load model from MLflow registry...")
-    mlflow.set_tracking_uri(get_valid_mlflow_urls())  # e.g., "http://mlflow.mlflow.svc.cluster.local"
+    mlflow.set_tracking_uri(get_valid_mlflow_urls())  
     model = mlflow.pyfunc.load_model(f"models:/{config.model_name}/{config.model_version}")
     logger.info("Model loaded from MLflow registry.")
 except Exception as e:
-    logger.warning(f"Failed to load from MLflow: {e}. Falling back to local model.")
-    file_path = os.path.join(config.output_path, config.model_file)
-    if not os.path.exists(file_path):
-        logger.error(f"Model file not found: {file_path}")
-        raise FileNotFoundError(f"Model file not found: {file_path}")
-    model = joblib.load(file_path)
-    logger.info(f"Loaded model from local file: {file_path}")
-
+    logger.error(f"Failed to load model from MLflow registry: {e}")
+    # stop the application if model loading fails
+    raise RuntimeError(f"Model loading failed: {e}")
 
 class InputData(BaseModel):
     time_in_hospital: int
@@ -84,9 +79,27 @@ def predict(input: InputData):
     logger.info(f"Formatted input data: {df.to_dict(orient='records')}")
 
     # Step 4: Predict
-    prediction = model.predict(df)
+    pred = model.predict(df)
 
-    return {"prediction": prediction.tolist()}
+    pred_list = pred.tolist()
+
+    # Step 5: Map the predicted numeric value to a human-readable summary.
+    # Based on the logic: {'<30': 1, '>30': 2, 'NO': 0, 'No': 0}
+    # We map:
+    # 1.0 => "<30 days readmission"
+    # 2.0 => ">30 days readmission"
+    # 0.0 => "No readmission"
+    summary_map = {
+        1.0: "<30 days readmission",
+        2.0: ">30 days readmission",
+        0.0: "No readmission"
+    }
+    summary = [summary_map.get(p, "Unknown") for p in pred_list]
+    
+    # Return both the numeric prediction and the summary.
+    return {"prediction": pred_list, "summary": summary}
+
+
 
 
 
