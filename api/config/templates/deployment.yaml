@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ .Chart.Name }}
+  labels:
+    app: {{ .Chart.Name }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -18,12 +20,27 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - containerPort: 5000
-          volumeMounts:
-            - name: artifacts
-              mountPath: {{ .Values.persistence.mountPath }}
+          env:
+            - name: MODEL_NAME
+              value: "{{ .Values.env.MODEL_NAME }}"
+            - name: MODEL_VERSION
+              value: "{{ .Values.env.MODEL_VERSION }}"
           resources:
-{{ toYaml .Values.resources | indent 12 }}
-      volumes:
-        - name: artifacts
-          persistentVolumeClaim:
-            claimName: {{ .Values.persistence.existingClaim }}
+            requests:
+              memory: "{{ .Values.resources.requests.memory }}"
+              cpu: "{{ .Values.resources.requests.cpu }}"
+            limits:
+              memory: "{{ .Values.resources.limits.memory }}"
+              cpu: "{{ .Values.resources.limits.cpu }}"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20

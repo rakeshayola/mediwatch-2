@@ -12,6 +12,12 @@ from common.utils import get_valid_mlflow_urls
 logger = init_logger(__name__)
 app = FastAPI()
 
+#Load from environment variables
+MODEL_NAME = os.getenv("MODEL_NAME")
+MODEL_VERSION = os.getenv("MODEL_VERSION")
+if not MODEL_NAME or not MODEL_VERSION:
+    raise EnvironmentError("Both MODEL_NAME and MODEL_VERSION must be set as environment variables.")
+
 # Load config
 loader = ConfigLoader()
 config = loader.get()
@@ -21,7 +27,7 @@ model = None
 try:
     logger.info("Attempting to load model from MLflow registry...")
     mlflow.set_tracking_uri(get_valid_mlflow_urls())  
-    model = mlflow.pyfunc.load_model(f"models:/{config.model_name}/{config.model_version}")
+    model = mlflow.pyfunc.load_model(f"models:/{MODEL_NAME}/{MODEL_VERSION}")
     logger.info("Model loaded from MLflow registry.")
 except Exception as e:
     logger.error(f"Failed to load model from MLflow registry: {e}")
@@ -113,8 +119,8 @@ def get_config():
 def get_model_info():
     if model:
         return {
-            "model_name": config.model_name,
-            "model_version": config.model_version,
+            "model_name": MODEL_NAME,
+            "model_version": MODEL_VERSION,
             "model_loaded": True
         }
     else:

@@ -107,9 +107,8 @@ build-api:
 	@echo "Pushing Docker image $(API_TAG) to Minikube..."
 	minikube image load $(API_TAG)
 
-install-api:
+install-api: build-api
 	@echo "Installing/Upgrading Helm chart..."
-	kubectl apply -f ./api/pv-api.yaml
 	kubectl create namespace mediwatch || true
 	@echo "Installing/Upgrading Helm chart for Mediwatch API..."
 	@echo "Using image name: $(API_TAG)"
