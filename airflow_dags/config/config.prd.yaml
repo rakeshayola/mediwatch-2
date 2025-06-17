@@ -8,4 +8,6 @@ clean_data_file: diabetic_data_c.csv
 final_data_file: diabetic_data_f.csv
 new_data_file: diabetic_data_n.csv
 model_file: "diabetic_model.pkl"
+model_name: "BestClassifier"
+model_version: "2"
 

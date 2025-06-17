@@ -2,24 +2,35 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 import pandas as pd
 import os
+import joblib
+import mlflow.pyfunc
 from common.config_loader import ConfigLoader
 from common.utils import init_logger
-import joblib
+from common.utils import get_valid_mlflow_urls
+
 
 logger = init_logger(__name__)
+app = FastAPI()
 
-# Your ingestion logic here
+# Load config
 loader = ConfigLoader()
 config = loader.get()
-# Load the model configuration
 
-file_path = os.path.join(config.output_path,config.model_file)
-logger.info(f"Loading model from {file_path}")
-if not os.path.exists(file_path):
-    raise FileNotFoundError(f"Model file not found: {file_path}")
-
-app = FastAPI()
-model = joblib.load(file_path)
+# Try to load model from MLflow registry first
+model = None
+try:
+    logger.info("Attempting to load model from MLflow registry...")
+    mlflow.set_tracking_uri(get_valid_mlflow_urls())  # e.g., "http://mlflow.mlflow.svc.cluster.local"
+    model = mlflow.pyfunc.load_model(f"models:/{config.model_name}/{config.model_version}")
+    logger.info("Model loaded from MLflow registry.")
+except Exception as e:
+    logger.warning(f"Failed to load from MLflow: {e}. Falling back to local model.")
+    file_path = os.path.join(config.output_path, config.model_file)
+    if not os.path.exists(file_path):
+        logger.error(f"Model file not found: {file_path}")
+        raise FileNotFoundError(f"Model file not found: {file_path}")
+    model = joblib.load(file_path)
+    logger.info(f"Loaded model from local file: {file_path}")
 
 
 class InputData(BaseModel):
@@ -27,7 +38,6 @@ class InputData(BaseModel):
     number_outpatient: int
     number_emergency: int
     number_inpatient: int
-    diag_group: str
     diag_value: int
     race_AfricanAmerican: bool
     race_Asian: bool
@@ -36,24 +46,85 @@ class InputData(BaseModel):
     race_Other: bool
     gender_Female: bool
     gender_Male: bool
-    age_0_10: bool = Field(..., alias="age_[0-10)")
-    age_10_20: bool = Field(..., alias="age_[10-20)")
-    age_20_30: bool = Field(..., alias="age_[20-30)")
-    age_30_40: bool = Field(..., alias="age_[30-40)")
-    age_40_50: bool = Field(..., alias="age_[40-50)")
-    age_50_60: bool = Field(..., alias="age_[50-60)")
-    age_60_70: bool = Field(..., alias="age_[60-70)")
-    age_70_80: bool = Field(..., alias="age_[70-80)")
-    age_80_90: bool = Field(..., alias="age_[80-90)")
-    age_90_100: bool = Field(..., alias="age_[90-100)")
+    age_0_10: bool 
+    age_10_20: bool 
+    age_20_30: bool 
+    age_30_40: bool 
+    age_40_50: bool 
+    age_50_60: bool 
+    age_60_70: bool 
+    age_70_80: bool 
+    age_80_90: bool 
+    age_90_100: bool 
     change_Ch: bool
     change_No: bool
     diabetesMed_No: bool
     diabetesMed_Yes: bool
 
+
 @app.post("/predict")
 def predict(input: InputData):
-    data = input.dict(by_alias=True)
-    df = pd.DataFrame([data])
+    # Step 1: Convert input to dict
+    raw_data = input.dict()
+
+    # Step 2: Rename fields like age_40_50 → age__40_50_
+    formatted_data = {}
+    for k, v in raw_data.items():
+        # Match MLflow schema: add double underscores and trailing underscores for age fields
+        if k.startswith("age_"):
+            age_range = k.replace("age_", "")
+            formatted_key = f"age__{age_range}_"
+        else:
+            formatted_key = k
+        formatted_data[formatted_key] = float(v)
+
+    # Step 3: Convert to DataFrame
+    df = pd.DataFrame([formatted_data], dtype='float64')
+
+    logger.info(f"Formatted input data: {df.to_dict(orient='records')}")
+
+    # Step 4: Predict
     prediction = model.predict(df)
+
     return {"prediction": prediction.tolist()}
+
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "model_loaded": model is not None}
+@app.get("/config")
+def get_config():
+    return config.__dict__
+@app.get("/model_info")
+def get_model_info():
+    if model:
+        return {
+            "model_name": config.model_name,
+            "model_version": config.model_version,
+            "model_loaded": True
+        }
+    else:
+        return {"model_loaded": False, "error": "Model not loaded"}
+@app.get("/")
+def root():
+    return {"message": "Welcome to the model prediction API. Use /predict to make predictions."}
+
+@app.on_event("startup")
+def startup_event():
+    logger.info("Starting up the FastAPI application.")
+    if model:
+        logger.info("Model is loaded and ready for predictions.")
+    else:
+        logger.error("Model failed to load during startup.")
+@app.on_event("shutdown")
+def shutdown_event():
+    logger.info("Shutting down the FastAPI application.")
+    # Here you can add any cleanup code if necessary
+    if model:
+        logger.info("Model is still loaded at shutdown.")
+    else:
+        logger.warning("Model was not loaded at shutdown.")
+
+# This is the main entry point for the FastAPI application.
+        
