@@ -109,17 +109,16 @@ build-api:
 
 install-api: build-api
 	@echo "Installing/Upgrading Helm chart..."
+	kubectl apply -f ./api/config/pv-api.yaml
 	kubectl create namespace mediwatch || true
 	@echo "Installing/Upgrading Helm chart for Mediwatch API..."
 	@echo "Using image name: $(API_TAG)"
-	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(VERSION)
+	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(API_VERSION)
 
 # Clean up
 remove-api:
 	@echo "Removing image $(API_TAG)..."
-	docker rmi $(API_TAG)
-	helm uninstall mediwatch_api --namespace mediwatch  
-	minikube image rm $(API_TAG)
-
+	-docker rmi $(API_TAG)
+	helm uninstall mediwatchapi --namespace mediwatch  
 
 .PHONY: build-api install-api remove-api
