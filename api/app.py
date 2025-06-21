@@ -8,7 +8,6 @@ from common.config_loader import ConfigLoader
 from common.utils import init_logger
 from common.utils import get_valid_mlflow_urls
 
-
 logger = init_logger(__name__)
 app = FastAPI()
 
@@ -39,7 +38,6 @@ class InputData(BaseModel):
     number_outpatient: int
     number_emergency: int
     number_inpatient: int
-    diag_value: int
     race_AfricanAmerican: bool
     race_Asian: bool
     race_Caucasian: bool
@@ -61,6 +59,15 @@ class InputData(BaseModel):
     change_No: bool
     diabetesMed_No: bool
     diabetesMed_Yes: bool
+    diag_circulatory:  float
+    diag_respiratory : float
+    diag_digestive: float
+    diag_diabetes: float
+    diag_injury: float
+    diag_musculoskeletal: float
+    diag_genitourinary: float
+    diag_neoplasms: float
+    diag_other: float
 
 
 @app.post("/predict")
@@ -86,26 +93,20 @@ def predict(input: InputData):
 
     # Step 4: Predict
     pred = model.predict(df)
-
+    # Step 5: Map prediction to summary
     pred_list = pred.tolist()
-
-    # Step 5: Map the predicted numeric value to a human-readable summary.
-    # Based on the logic: {'<30': 1, '>30': 2, 'NO': 0, 'No': 0}
-    # We map:
-    # 1.0 => "<30 days readmission"
-    # 2.0 => ">30 days readmission"
-    # 0.0 => "No readmission"
     summary_map = {
-        1.0: "<30 days readmission",
-        2.0: ">30 days readmission",
+        1.0: "<30 days readmission, A readmission in less than 30 days (this situation is not good, because maybe your treatment was not appropriate)",
+        2.0: ">30 days readmission, A readmission in more than 30 days (this one is not so good as well the last one, however, the reason can be the state of the patient",
         0.0: "No readmission"
     }
     summary = [summary_map.get(p, "Unknown") for p in pred_list]
-    
-    # Return both the numeric prediction and the summary.
-    return {"prediction": pred_list, "summary": summary}
 
-
+    # Step 6: Return results
+    return {
+        "prediction": pred_list,
+        "summary": summary,
+    }
 
 
 
@@ -129,21 +130,7 @@ def get_model_info():
 def root():
     return {"message": "Welcome to the model prediction API. Use /predict to make predictions."}
 
-@app.on_event("startup")
-def startup_event():
-    logger.info("Starting up the FastAPI application.")
-    if model:
-        logger.info("Model is loaded and ready for predictions.")
-    else:
-        logger.error("Model failed to load during startup.")
-@app.on_event("shutdown")
-def shutdown_event():
-    logger.info("Shutting down the FastAPI application.")
-    # Here you can add any cleanup code if necessary
-    if model:
-        logger.info("Model is still loaded at shutdown.")
-    else:
-        logger.warning("Model was not loaded at shutdown.")
+
 
 # This is the main entry point for the FastAPI application.
         

@@ -28,41 +28,31 @@ data_file = config.clean_data_file
 logger.info(f"Reading data from {data_path}{data_file}")
 mw_data_required = pd.read_csv(data_path+data_file)
 
-import numpy as np
-import pandas as pd
-from enum import Enum
-import category_encoders as ce
-
+# --------------------------
+# Define diagnosis groups
+# --------------------------
 class DiagnosisGroup(Enum):
-    CIRCULATORY = 'circulatory'
-    RESPIRATORY = 'respiratory'
-    DIGESTIVE = 'digestive'
-    DIABETES = 'diabetes'
-    INJURY = 'injury'
-    MUSCULOSKELETAL = 'musculoskeletal'
-    GENITOURINARY = 'genitourinary'
-    NEOPLASMS = 'neoplasms'
-    OTHER = 'other'
-    UNKNOWN = 'unkown'
+    CIRCULATORY = 'diag_circulatory'
+    RESPIRATORY = 'diag_respiratory'
+    DIGESTIVE = 'diag_digestive'
+    DIABETES = 'diag_diabetes'
+    INJURY = 'diag_injury'
+    MUSCULOSKELETAL = 'diag_musculoskeletal'
+    GENITOURINARY = 'diag_genitourinary'
+    NEOPLASMS = 'diag_neoplasms'
+    OTHER = 'diag_other'
 
 
-
-# Define all known categories
 diagnosis_groups = [group.value for group in DiagnosisGroup]
-print(diagnosis_groups)
 
-
-def safe_float(x):
-    try:
-        return float(x)
-    except:
-        return np.nan
-
+# --------------------------
+# Mapping function for diagnosis codes
+# --------------------------
 def map_primary_diagnosis(code):
     try:
         code = str(code)
         if code.startswith('250'):
-            return DiagnosisGroup.DIABETES.value
+          return DiagnosisGroup.DIABETES.value
         code = int(float(code))
         if (390 <= code <= 459) or code == 785:
             return DiagnosisGroup.CIRCULATORY.value
@@ -81,26 +71,27 @@ def map_primary_diagnosis(code):
         else:
             return DiagnosisGroup.OTHER.value
     except:
-        return DiagnosisGroup.UNKNOWN.value
+        return DiagnosisGroup.OTHER.value
 
+# --------------------------
+# Normalize counts per row
+# --------------------------
+def encode_diagnosis_proportions(row):
+    # Map each diagnosis field
+    groups = [
+        map_primary_diagnosis(row.get('diag_1')),
+        map_primary_diagnosis(row.get('diag_2')),
+        map_primary_diagnosis(row.get('diag_3')),
+    ]
+    # Count each group and normalize over 3
+    return pd.Series({group: groups.count(group) / 3.0 for group in diagnosis_groups})
 
-# Function to combine diag_1, diag_2, diag_3 and encode as binary string
+# Ensure mw_data_required is your DataFrame with 'diag_1', 'diag_2', 'diag_3'
+diagnosis_props_df = mw_data_required.apply(encode_diagnosis_proportions, axis=1)
 
+# Merge the new columns into original dataframe
+mw_data_required = pd.concat([mw_data_required, diagnosis_props_df], axis=1)
 
-def encode_combined_binary(row):
-    diagnoses = {
-        map_primary_diagnosis(row['diag_1']),
-        map_primary_diagnosis(row['diag_2']),
-        map_primary_diagnosis(row['diag_3'])
-    }
-    binary = ''.join(['1' if group in diagnoses else '0' for group in diagnosis_groups])
-    return pd.Series([binary, list(diagnoses)])
-
-# Apply the combined encoder
-mw_data_required[['diag_binary', 'diag_group']] = mw_data_required.apply(encode_combined_binary, axis=1)
-
-# Also add the integer version
-mw_data_required['diag_value'] = mw_data_required['diag_binary'].apply(lambda x: int(x, 2))
 
 # Your categorical columns
 categorical_cols = ['race', 'gender', 'age', 'change', 'diabetesMed']
@@ -117,7 +108,7 @@ mw_data_required['admited_value'] = mw_data_required['readmitted'].map(
 )
 
 # data prep for mode evaluation
-drop_columns = ['diag_1', 'diag_2', 'diag_3','A1Cresult','diag_binary','race_?','gender_Unknown/Invalid','readmitted']
+drop_columns = ['diag_1', 'diag_2', 'diag_3','A1Cresult','race_?','gender_Unknown/Invalid','readmitted']
 
 clean_data= mw_data_required.drop(columns=drop_columns)
 clean_data.head()
@@ -135,3 +126,4 @@ c_file = os.path.join(data_path, config.clean_data_file)
 if os.path.exists(c_file):
     os.remove(c_file)
     logger.info(f"Removed intermediate file: {c_file}")      
+    

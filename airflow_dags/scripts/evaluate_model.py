@@ -30,7 +30,7 @@ if len(columns_with_question) > 0:
     raise  ValueError("columns with '?' found in the dataset.") 
 
 # Features and target
-X = df.drop(columns=['diag_group', 'admited_value'])
+X = df.drop(columns=['admited_value'])
 X = X.astype(float) # Convert all columns to float, handling non-numeric gracefully
 y = df['admited_value']
 
