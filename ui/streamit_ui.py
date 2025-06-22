@@ -1,5 +1,10 @@
 import streamlit as st
 import requests
+import pandas as pd
+from evidently import Report
+from evidently.presets import DataDriftPreset
+
+ 
 
 API_URL = "http://mediwatchapi.local/predict"
 
@@ -46,6 +51,42 @@ with tab1:
 
         # --- Submit button ---
         submit = st.form_submit_button("Predict")
+
+with tab2:
+    st.subheader("📈 Data Drift Analysis")
+    st.write("Compare the latest input to historical records to detect drift.")
+
+    if st.button("🔍 Run Drift Analysis"):
+        try:
+            # Fetch historical data from backend
+            HISTORIC_API = "http://mediwatchapi.local/historic_data"
+            response = requests.get(HISTORIC_API, timeout=15)
+
+            if response.status_code != 200:
+                st.error("❌ Could not fetch historical data.")
+                st.stop()
+
+            ref_data = pd.DataFrame(response.json())
+            cur_data = pd.DataFrame([features])  # Last form submission
+
+            # Run Evidently drift analysis
+            with st.spinner("Generating report..."):
+                ref_data = pd.DataFrame(resp.json())
+                cur_data = pd.DataFrame([features])  # single new record
+
+                # 2) Build and run the report:
+                report = Report([DataDriftPreset()])
+                report.run(reference_data=ref_data, current_data=cur_data)
+
+                # 3) Display report **inline** or save as HTML:
+                html = report.save_html()
+                st.components.v1.html(html, height=800, scrolling=True)
+
+        except Exception as e:
+            st.error("🚫 Failed to generate drift report.")
+            st.exception(e)
+
+
 
 # ---- Sidebar: Result ----
 with st.sidebar:
@@ -97,3 +138,18 @@ with st.sidebar:
         except Exception as e:
             st.error("Prediction failed.")
             st.error(str(e))
+
+    # Save form data as row in a CSV file
+    if st.button("💾 Save Input for Training"):
+        save_api = "http://mediwatchapi.local/save_form"
+
+        try:
+            save_response = requests.post(save_api, json=features, timeout=15)
+            save_result = save_response.json()
+            if save_result.get("status") == "success":
+                st.sidebar.success("✅ Data saved to server.")
+            else:
+                st.sidebar.error(f"❌ Save failed: {save_result.get('message')}")
+        except Exception as e:
+            st.sidebar.error(f"❌ Save API error: {e}")
+
