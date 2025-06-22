@@ -101,13 +101,18 @@ API_VALUES_FILE := ./api/config/values.yaml
 API_TAG := $(API_IMAGE_NAME):$(API_VERSION)
 
 # Build the Docker image
+all-api: build-api load-api install-api
+	@echo "All tasks completed."
+
 build-api: 
 	@echo "Building Docker image $(API_TAG)..."
 	docker build -t $(API_TAG) -f api/Dockerfile .
-	@echo "Pushing Docker image $(API_TAG) to Minikube..."
+	
+load-api: 
+	@echo "Loading Docker image $(API_TAG) to Minikube..."
 	minikube image load $(API_TAG)
 
-install-api: build-api
+install-api:
 	@echo "Installing/Upgrading Helm chart..."
 	kubectl apply -f ./api/config/pv-api.yaml
 	kubectl create namespace mediwatch || true

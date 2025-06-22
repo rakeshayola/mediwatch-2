@@ -3,122 +3,97 @@ import requests
 
 API_URL = "http://mediwatchapi.local/predict"
 
-st.title("Mediwatch Patent return possibility prediction..")
-st.write("This application predicts the possibility of a patient returning to the hospital based on various features. "
-    "Please fill in the details below to get predictions.")
+# ---- Main Title and Tabs ----
+st.set_page_config(layout="wide")
+st.title("🩺 Mediwatch Patient Readmission Prediction")
 
+tab1, tab2 = st.tabs(["Predict", "Insights (Coming Soon)"])  # Add tabs as needed
 
-with st.form(key="predict_form"):
-    time_in_hospital = st.number_input("Time in Hospital", min_value=0)
-    number_outpatient = st.number_input("Number of Outpatient Visits", min_value=0)
-    number_emergency = st.number_input("Number of Emergency Visits", min_value=0)
-    number_inpatient = st.number_input("Number of Inpatient Visits", min_value=0)
-    
-    
-    data = {1: "Option A", 2: "Option B", 3: "Option C"}
-    # Use st.selectbox with format_func to display labels instead of keys
-    diag_value = st.selectbox("Diagnosis Code:", options=data.keys(), format_func=lambda x: data[x])
-    
-    genre = st.radio(
-    "What is the race of the patient?",
-    ["AfricanAmerican", "Asian", "Caucasian", "Hispanic", "Other"],
-     index=3,  # Default to Others     
-    )
+with tab1:
+    st.subheader("Enter Patient Details")
 
-    race_list = [False for i in range(0, 5)]
-    if genre == "AfricanAmerican":
-       race_list[0] = True
-    elif genre == "Asian":
-       race_list[1] = True
-    elif genre == "Caucasian":
-        race_list[2] = True
-    elif genre == "Hispanic":
-        race_list[3] = True
-    else:
-        race_list[4] = True
-        
-    gender= st.radio(
-    "What is the gender of the patient?",
-    ["Male", "Female"],
-     index=0,  # Default to Male
-    )
-    age = st.slider("How old is the patient?", 0, 100, 1)
-    age_list =[False  for i in range(0, 10)]
-    if age < 10:
-        age_list[0] = True
-    elif age < 20:
-        age_list[1] = True
-    elif age < 30:
-        age_list[2] = True
-    elif age < 40:
-        age_list[3] = True
-    elif age < 50:
-        age_list[4] = True
-    elif age < 60:
-        age_list[5] = True
-    elif age < 70:        
-        age_list[6] = True
-    elif age < 80:
-        age_list[7] = True
-    elif age < 90:
-        age_list[8] = True
-    elif age < 100:
-        age_list[9] = True
-    else:
-        st.error("Age must be between 0 and 100.")
-    diabetesmed_yes = st.checkbox("The patent is on diabetes medicine:", value=True)
-    change_ch = st.checkbox("Any change in current Diabatic medicine", value=True)
-    submit = st.form_submit_button("Predict")
+    with st.form(key="predict_form"):
+        # --- Numeric inputs ---
+        time_in_hospital = st.slider("Time in Hospital", 0,50,0 )
+        number_outpatient = st.slider("Outpatient Visits", 0,50,0)
+        number_emergency = st.slider("Emergency Visits", 0,50,0)
+        number_inpatient = st.slider("Inpatient Visits", 0,50,0,)
 
-if submit:
-    features = {
-        "time_in_hospital": time_in_hospital,
-        "number_outpatient": number_outpatient,
-        "number_emergency": number_emergency,
-        "number_inpatient": number_inpatient,
-        "diag_value": diag_value,
-        "race_AfricanAmerican": race_list[0],
-        "race_Asian": race_list[1],
-        "race_Caucasian": race_list[2],
-        "race_Hispanic": race_list[3],
-        "race_Other": race_list[4],
-        "gender_Female": gender == "Female",
-        "gender_Male": gender == "Male",
-        "age_0_10": age_list[0],
-        "age_10_20": age_list[1],
-        "age_20_30": age_list[2],
-        "age_30_40": age_list[3],
-        "age_40_50": age_list[4],
-        "age_50_60": age_list[5],
-        "age_60_70": age_list[6],
-        "age_70_80": age_list[7],
-        "age_80_90": age_list[8],
-        "age_90_100": age_list[9],
-        "change_Ch": change_ch,
-        "change_No": not change_ch,
-        "diabetesMed_No": not diabetesmed_yes,
-        "diabetesMed_Yes": diabetesmed_yes
-    }
-    st.write("Features to be sent for prediction:")
-    st.json(features)
+        # --- Diagnosis selection ---
+        diagnosis_options = [
+            "circulatory", "respiratory", "digestive", "diabetes", "injury",
+            "musculoskeletal", "genitourinary", "neoplasms", "other"
+        ]
+        selected_diag = st.multiselect("Diagnosis Categories (max 3)", diagnosis_options, max_selections=3)
+        percentage = round(1 / len(selected_diag), 3) if selected_diag else 0.0
+        diagnosis_input = {f"diag_{cat}": (percentage if cat in selected_diag else 0.0) for cat in diagnosis_options}
 
-    try:
-        response = requests.post(API_URL, json=features, timeout=30)
-        response.raise_for_status()
-        result = response.json()
+        # --- Race, Gender, Age ---
+        race = st.radio("Race", ["AfricanAmerican", "Asian", "Caucasian", "Hispanic", "Other"])
+        race_flags = [race == opt for opt in ["AfricanAmerican", "Asian", "Caucasian", "Hispanic", "Other"]]
 
-        predictions = result.get("prediction", [])
-        summaries = result.get("summary", [])
+        gender = st.radio("Gender", ["Male", "Female"])
+        gender_flags = {"gender_Male": gender == "Male", "gender_Female": gender == "Female"}
 
-        if not predictions:
-            st.warning("No predictions returned by the API.")
-        else:
-            for i, (pred, summ) in enumerate(zip(predictions, summaries), start=1):
-                st.success(f"Prediction #{i}: Class = {pred}")
-                st.info(f"Summary #{i}: {summ}")
+        age = st.slider("Age", 0, 100, 50)
+        age_buckets = [False] * 10
+        age_index = min(age // 10, 9)
+        age_buckets[age_index] = True
 
-    except Exception as e:
-        st.error(f"Prediction failed: {e}")
-        st.error("An error occurred while making the prediction. Please check the API URL and your input values.")
-        st.error("If the problem persists, please contact support.")
-        st.error("Ensure that the API is running and accessible.")
+        # --- Diabetes meds ---
+        diabetesmed_yes = st.checkbox("On Diabetes Medication", value=True)
+        change_ch = st.checkbox("Change in Medication", value=True)
+
+        # --- Submit button ---
+        submit = st.form_submit_button("Predict")
+
+# ---- Sidebar: Result ----
+with st.sidebar:
+    st.header("📊 Prediction Result")
+
+    if submit:
+        features = {
+            "time_in_hospital": time_in_hospital,
+            "number_outpatient": number_outpatient,
+            "number_emergency": number_emergency,
+            "number_inpatient": number_inpatient,
+            "race_AfricanAmerican": race_flags[0],
+            "race_Asian": race_flags[1],
+            "race_Caucasian": race_flags[2],
+            "race_Hispanic": race_flags[3],
+            "race_Other": race_flags[4],
+            **gender_flags,
+            "age_0_10": age_buckets[0],
+            "age_10_20": age_buckets[1],
+            "age_20_30": age_buckets[2],
+            "age_30_40": age_buckets[3],
+            "age_40_50": age_buckets[4],
+            "age_50_60": age_buckets[5],
+            "age_60_70": age_buckets[6],
+            "age_70_80": age_buckets[7],
+            "age_80_90": age_buckets[8],
+            "age_90_100": age_buckets[9],
+            "change_Ch": change_ch,
+            "change_No": not change_ch,
+            "diabetesMed_No": not diabetesmed_yes,
+            "diabetesMed_Yes": diabetesmed_yes,
+            **diagnosis_input
+        }
+
+        try:
+            response = requests.post(API_URL, json=features, timeout=30)
+            response.raise_for_status()
+            result = response.json()
+
+            prediction = result.get("prediction", [None])[0]
+            summary = result.get("summary", ["No summary returned"])[0]
+            confidence = result.get("confidence_percent", [None])[0]
+
+            st.success(f"Class: {prediction}")
+            st.info(f"Summary: {summary}")
+            if confidence is not None:
+                st.caption(f"Confidence: {confidence}%")
+
+        except Exception as e:
+            st.error("Prediction failed.")
+            st.error(str(e))
