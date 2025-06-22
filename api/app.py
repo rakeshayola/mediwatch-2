@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import APIRouter, Request, FastAPI, Query
 from pydantic import BaseModel, Field
 import pandas as pd
 import os
@@ -7,6 +7,9 @@ import mlflow.pyfunc
 from common.config_loader import ConfigLoader
 from common.utils import init_logger
 from common.utils import get_valid_mlflow_urls
+import pandas as pd
+import os
+from fastapi.responses import JSONResponse
 
 logger = init_logger(__name__)
 app = FastAPI()
@@ -32,6 +35,12 @@ except Exception as e:
     logger.error(f"Failed to load model from MLflow registry: {e}")
     # stop the application if model loading fails
     raise RuntimeError(f"Model loading failed: {e}")
+
+# Define the directory to save input data
+SAVE_DIR = config.data_path
+CSV_FILE = os.path.join(SAVE_DIR, "users_inputs.csv")
+os.makedirs(SAVE_DIR, exist_ok=True)
+
 
 class InputData(BaseModel):
     time_in_hospital: int
@@ -109,11 +118,80 @@ def predict(input: InputData):
     }
 
 
+@app.post("/save_form")
+async def save_form_data(payload: dict):
+    try:
+        df = pd.DataFrame([payload])
+        if not os.path.exists(CSV_FILE):
+            df.to_csv(CSV_FILE, index=False)
+        else:
+            df.to_csv(CSV_FILE, mode="a", header=False, index=False)
+        return {"status": "success", "message": "Data saved successfully"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+@app.get("/historic_data")
+def get_historic_data(n: int = Query(None, description="Number of most recent records to return (optional)")):
+    if not os.path.exists(CSV_FILE):
+        return JSONResponse(
+            status_code=404,
+            content={"status": "error", "message": "No historical data found."}
+        )
+
+    try:
+        df = pd.read_csv(CSV_FILE)
+        total_records = len(df)
+
+        if n is not None:
+            if n <= 0:
+                return JSONResponse(
+                    status_code=400,
+                    content={"status": "error", "message": "n must be a positive integer."}
+                )
+            df = df.tail(n)  # keep last n rows
+
+        return {
+            "status": "success",
+            "total_records": total_records,
+            "returned_records": len(df),
+            "data": df.to_dict(orient="records")
+        }
+
+    except Exception as e:
+        return JSONResponse(
+            status_code=500,
+            content={"status": "error", "message": str(e)}
+        )
+
+
+
+@app.delete("/clear_history")
+def clear_history(n: int = Query(None, description="Number of recent records to delete")):
+    if not os.path.exists(CSV_FILE):
+        return JSONResponse(status_code=404, content={"error": "No history file found."})
+    try:
+        df = pd.read_csv(CSV_FILE)
+
+        if n is None:
+            # Clear all
+            df.iloc[0:0].to_csv(CSV_FILE, index=False)
+            return {"status": "success", "message": "All records cleared."}
+        elif 0 < n < len(df):
+            df = df[:-n]  # keep all except last n
+            df.to_csv(CSV_FILE, index=False)
+            return {"status": "success", "message": f"Last {n} records cleared."}
+        else:
+            # If n >= total records or invalid
+            return {"status": "error", "message": f"Cannot remove {n} records from {len(df)} available."}
+
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/health")
 def health_check():
     return {"status": "ok", "model_loaded": model is not None}
-@app.get("/config")
+@app.get("/config") 
 def get_config():
     return config.__dict__
 @app.get("/model_info")
