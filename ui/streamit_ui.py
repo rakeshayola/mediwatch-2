@@ -3,16 +3,15 @@ import requests
 import pandas as pd
 from evidently import Report
 from evidently.presets import DataDriftPreset
-
- 
+import json
 
 API_URL = "http://mediwatchapi.local/predict"
+API_GET_HISTORY = "http://mediwatchapi.local/historic_data"
 
 # ---- Main Title and Tabs ----
 st.set_page_config(layout="wide")
 st.title("🩺 Mediwatch Patient Readmission Prediction")
-
-tab1, tab2 = st.tabs(["Predict", "Insights (Coming Soon)"])  # Add tabs as needed
+tab1, tab2 = st.tabs(["Predict", "Insights"])  # Add tabs as needed
 
 with tab1:
     st.subheader("Enter Patient Details")
@@ -55,44 +54,80 @@ with tab1:
 with tab2:
     st.subheader("📈 Data Drift Analysis")
     st.write("Compare the latest input to historical records to detect drift.")
-
     if st.button("🔍 Run Drift Analysis"):
+        if "features" not in st.session_state or not st.session_state.features:
+            st.error("❗ No features available for drift analysis. Please submit the form first.")
+            st.stop()
         try:
-            # Fetch historical data from backend
-            HISTORIC_API = "http://mediwatchapi.local/historic_data"
-            response = requests.get(HISTORIC_API, timeout=15)
+                resp = requests.get(API_GET_HISTORY, timeout=15)
+                resp.raise_for_status()
+                if resp.status_code != 200:
+                    st.error(f"Failed to fetch historical data: {resp.status_code}")
+                    st.stop()
+                hist = resp.json()
+                     # Display selected fields
+                st.subheader("📋 Data Summary")
+                st.json({
+                    "status": hist.get("status"),
+                    "total_records": hist.get("total_records"),
+                    "returned_records": hist.get("returned_records")
+                })
 
-            if response.status_code != 200:
-                st.error("❌ Could not fetch historical data.")
-                st.stop()
+                ref = pd.DataFrame(hist["data"])
+                cur = pd.DataFrame([st.session_state.features])
 
-            ref_data = pd.DataFrame(response.json())
-            cur_data = pd.DataFrame([features])  # Last form submission
+                report = Report(metrics=[DataDriftPreset()])
+                snapshot = report.run(reference_data=ref, current_data=cur)
 
-            # Run Evidently drift analysis
-            with st.spinner("Generating report..."):
-                ref_data = pd.DataFrame(resp.json())
-                cur_data = pd.DataFrame([features])  # single new record
+                report_json_str = snapshot.json()
+                report_data = json.loads(report_json_str)
 
-                # 2) Build and run the report:
-                report = Report([DataDriftPreset()])
-                report.run(reference_data=ref_data, current_data=cur_data)
+                # Extract metrics
+                metrics = report_data["metrics"]
 
-                # 3) Display report **inline** or save as HTML:
-                html = report.save_html()
-                st.components.v1.html(html, height=800, scrolling=True)
+                # Filter only ValueDrift metrics
+                value_drift = [
+                    {
+                        "feature": m["metric_id"].replace("ValueDrift(column=", "").replace(")", ""),
+                        "drift_score": m["value"]
+                    }
+                    for m in metrics
+                    if m["metric_id"].startswith("ValueDrift")
+                ]
+
+                # Convert to DataFrame
+                df_drift = pd.DataFrame(value_drift)
+
+                # Optional: Add drift flag based on threshold (e.g. > 0.7)
+                drift_threshold = 0.7
+                df_drift["drift_detected"] = df_drift["drift_score"] > drift_threshold
+
+                # Show sorted table
+                st.subheader("📋 Drift Scores by Feature")
+                st.dataframe(df_drift.sort_values("drift_score", ascending=False))
+
+                # Show bar chart
+                st.subheader("📈 Feature Drift Scores")
+                st.bar_chart(df_drift.set_index("feature")["drift_score"])
 
         except Exception as e:
-            st.error("🚫 Failed to generate drift report.")
+            st.error("Drift analysis failed.")
             st.exception(e)
+
 
 
 
 # ---- Sidebar: Result ----
 with st.sidebar:
     st.header("📊 Prediction Result")
-
+    features = None
+    if "data_saved" not in st.session_state:
+        st.session_state.data_saved = False
     if submit:
+        # Collect all features into a dictionary
+        if "features" in st.session_state:
+            st.session_state.features.clear()
+           
         features = {
             "time_in_hospital": time_in_hospital,
             "number_outpatient": number_outpatient,
@@ -120,7 +155,8 @@ with st.sidebar:
             "diabetesMed_Yes": diabetesmed_yes,
             **diagnosis_input
         }
-
+        st.session_state.features = features  # Persist for drift analysis
+        st.session_state.data_saved = False  # Re-enable save for new input
         try:
             response = requests.post(API_URL, json=features, timeout=30)
             response.raise_for_status()
@@ -142,14 +178,18 @@ with st.sidebar:
     # Save form data as row in a CSV file
     if st.button("💾 Save Input for Training"):
         save_api = "http://mediwatchapi.local/save_form"
-
+        features = st.session_state.get("features", None)
+        if not features:
+            st.warning("❗ No features to save. Please submit the form first.")
+            st.stop()
         try:
             save_response = requests.post(save_api, json=features, timeout=15)
             save_result = save_response.json()
             if save_result.get("status") == "success":
                 st.sidebar.success("✅ Data saved to server.")
+                st.session_state.data_saved = True
             else:
-                st.sidebar.error(f"❌ Save failed: {save_result.get('message')}")
+                st.sidebar.error(f"❌ Save failed: {save_result}")
         except Exception as e:
             st.sidebar.error(f"❌ Save API error: {e}")
 
