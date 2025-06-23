@@ -150,5 +150,7 @@ uninstall-mw:
 	@echo "Removing image"
 	-helm uninstall mediwatchapi --namespace mediwatch  
 	-helm uninstall mediwatchui --namespace mediwatch  
+	- minikube image rm docker.io/library/mediwatch-rest-api:${VERSION}
+	- minikube image rm docker.io/library/mediwatch-ui:${VERSION}
 
 .PHONY: build-ui install-ui load-ui uninstall-mw

@@ -32,3 +32,6 @@ resources:
 persistence:
   mountPath: /mlartifacts
   existingClaim: api-pvc
+  data:
+    mountPath: /opt/airflow/dags/data
+    existingClaim: api-data-pvc

@@ -39,7 +39,7 @@ except Exception as e:
 # Define the directory to save input data
 SAVE_DIR = config.data_path
 CSV_FILE = os.path.join(SAVE_DIR, "users_inputs.csv")
-os.makedirs(SAVE_DIR, exist_ok=True)
+#os.makedirs(SAVE_DIR, exist_ok=True)
 
 
 class InputData(BaseModel):

@@ -35,9 +35,14 @@ spec:
           volumeMounts:
             - name: artifacts
               mountPath: {{ .Values.persistence.mountPath }}
+            - name: data
+              mountPath: {{ .Values.persistence.data.mountPath }}
           resources:
 {{ toYaml .Values.resources | indent 12 }}
       volumes:
         - name: artifacts
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.existingClaim }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.data.existingClaim }}
