@@ -1,26 +1,26 @@
 replicaCount: 1
 
 image:
-  repository: yourrepo/streamlit-ui
+  repository: mediwatch-ui
   tag: latest
   pullPolicy: IfNotPresent
 
 service:
-  type: ClusterIP
+  type: NodePort
   port: 80
+  targetPort: 8501
 
 ingress:
   enabled: true
   className: nginx
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
-  hosts:
-    - host: mwdiwatch.local
-      paths:
-        - path: /
-          pathType: Prefix
-  tls: []
+  host: mediwatchui.local
+  path: /
+  annotations: {}
 
-resources: {}
-
-env: {}
+resources:
+  limits:
+    cpu: 500m
+    memory: 2Gi
+  requests:
+    cpu: 250m
+    memory: 1Gi

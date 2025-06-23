@@ -1,4 +1,6 @@
 apiVersion: v2
-name: streamlit-ui
+name: mediwatchui
 version: 0.1.0
-description: Helm ch
+description: Helm chart for deploying MLflow model UI with Streamlit`
+type: application
+appVersion: "2.12.1"

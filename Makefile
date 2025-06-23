@@ -96,9 +96,8 @@ dev-create-dir:
 
 # Configurable variables
 API_IMAGE_NAME := mediwatch-rest-api
-API_VERSION ?= latest
 API_VALUES_FILE := ./api/config/values.yaml
-API_TAG := $(API_IMAGE_NAME):$(API_VERSION)
+API_TAG := $(API_IMAGE_NAME):$(VERSION)
 
 # Build the Docker image
 all-api: build-api load-api install-api
@@ -118,12 +117,38 @@ install-api:
 	kubectl create namespace mediwatch || true
 	@echo "Installing/Upgrading Helm chart for Mediwatch API..."
 	@echo "Using image name: $(API_TAG)"
-	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(API_VERSION)
+	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(VERSION)
+
+.PHONY: build-api install-api load-api 
+
+
+# Configurable variables
+UI_IMAGE_NAME := mediwatch-ui
+UI_VALUES_FILE := ./ui/config/values.yaml
+UI_TAG := $(UI_IMAGE_NAME):$(VERSION)
+# Build the Docker image
+all-ui: build-ui load-ui install-ui
+	@echo "All tasks completed."
+
+build-ui: 
+	@echo "Building Docker image $(UI_TAG)..."
+	docker build -t $(UI_TAG) -f ui/Dockerfile .
+	
+load-ui: 
+	@echo "Loading Docker image $(UI_TAG) to Minikube..."
+	minikube image load $(UI_TAG)
+
+install-ui:
+	@echo "Installing/Upgrading Helm chart..."
+	kubectl create namespace mediwatch || true
+	@echo "Installing/Upgrading Helm chart for Mediwatch UI..."
+	@echo "Using image name: $(API_TAG)"
+	helm upgrade --install mediwatchui ./ui/config --namespace mediwatch  -f $(UI_VALUES_FILE) --set images.tag=$(VERSION)
 
 # Clean up
-remove-api:
-	@echo "Removing image $(API_TAG)..."
-	-docker rmi $(API_TAG)
-	helm uninstall mediwatchapi --namespace mediwatch  
+uninstall-mw:
+	@echo "Removing image"
+	-helm uninstall mediwatchapi --namespace mediwatch  
+	-helm uninstall mediwatchui --namespace mediwatch  
 
-.PHONY: build-api install-api remove-api
+.PHONY: build-ui install-ui load-ui uninstall-mw
