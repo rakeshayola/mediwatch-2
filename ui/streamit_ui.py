@@ -4,6 +4,7 @@ import pandas as pd
 from evidently import Report
 from evidently.presets import DataDriftPreset
 import json
+import plotly.express as px 
 
 API_URL = "http://mediwatchapi.local/predict"
 API_GET_HISTORY = "http://mediwatchapi.local/historic_data"
@@ -12,6 +13,60 @@ API_GET_HISTORY = "http://mediwatchapi.local/historic_data"
 st.set_page_config(layout="wide")
 st.title("🩺 Mediwatch Patient Readmission Prediction")
 tab1, tab2 = st.tabs(["Predict", "Insights"])  # Add tabs as needed
+
+
+
+def drift_analysis(snapshot):
+    # Load JSON string from Evidently snapshot
+    report_json_str = snapshot.json()
+    report_data = json.loads(report_json_str)
+
+    # Extract metrics
+    metrics = report_data["metrics"]
+
+    # Filter only ValueDrift entries
+    value_drift = [
+        {
+            "feature": m["metric_id"].replace("ValueDrift(column=", "").replace(")", ""),
+            "drift_score": m["value"]
+        }
+        for m in metrics
+        if m["metric_id"].startswith("ValueDrift")
+    ]
+
+    # Convert to DataFrame
+    df_drift = pd.DataFrame(value_drift)
+
+    # Add drift flag using threshold
+    drift_threshold = 0.7
+    df_drift["drift_detected"] = df_drift["drift_score"] > drift_threshold
+
+    # ✅ Interactive Table
+    st.subheader("📋 Drift Table (sortable)")
+    st.dataframe(df_drift.sort_values("drift_score", ascending=False), use_container_width=True)
+
+    # ✅ Color-coded Bar Chart
+    st.subheader("📈 Drift Score Chart")
+
+    fig = px.bar(
+        df_drift.sort_values("drift_score", ascending=False),
+        x="feature",
+        y="drift_score",
+        color="drift_detected",
+        color_discrete_map={True: "red", False: "green"},
+        labels={"drift_score": "Drift Score", "feature": "Feature"},
+        title="Feature-wise Drift Scores",
+        height=600
+    )
+    fig.update_layout(xaxis_tickangle=-45)
+    st.plotly_chart(fig, use_container_width=True)
+
+    # ✅ CSV Export Option
+    csv = df_drift.to_csv(index=False).encode('utf-8')
+    st.download_button("📥 Download Drift Report CSV", data=csv, file_name="drift_report.csv", mime="text/csv")
+
+
+
 
 with tab1:
     st.subheader("Enter Patient Details")
@@ -78,37 +133,7 @@ with tab2:
 
                 report = Report(metrics=[DataDriftPreset()])
                 snapshot = report.run(reference_data=ref, current_data=cur)
-
-                report_json_str = snapshot.json()
-                report_data = json.loads(report_json_str)
-
-                # Extract metrics
-                metrics = report_data["metrics"]
-
-                # Filter only ValueDrift metrics
-                value_drift = [
-                    {
-                        "feature": m["metric_id"].replace("ValueDrift(column=", "").replace(")", ""),
-                        "drift_score": m["value"]
-                    }
-                    for m in metrics
-                    if m["metric_id"].startswith("ValueDrift")
-                ]
-
-                # Convert to DataFrame
-                df_drift = pd.DataFrame(value_drift)
-
-                # Optional: Add drift flag based on threshold (e.g. > 0.7)
-                drift_threshold = 0.7
-                df_drift["drift_detected"] = df_drift["drift_score"] > drift_threshold
-
-                # Show sorted table
-                st.subheader("📋 Drift Scores by Feature")
-                st.dataframe(df_drift.sort_values("drift_score", ascending=False))
-
-                # Show bar chart
-                st.subheader("📈 Feature Drift Scores")
-                st.bar_chart(df_drift.set_index("feature")["drift_score"])
+                drift_analysis(snapshot)
 
         except Exception as e:
             st.error("Drift analysis failed.")
