@@ -23,6 +23,56 @@ config = loader.get()
 data_path = config.data_path
 data_file = config.final_data_file
 
+
+def merge_user_inference_data(base_X: pd.DataFrame, base_y: pd.Series, data_path: str, file_name: str, logger) -> tuple[pd.DataFrame, pd.Series]:
+    """
+    Loads and merges user inference data into base training data.
+    
+    Parameters:
+        base_X (pd.DataFrame): Original feature dataframe
+        base_y (pd.Series): Original target series
+        data_path (str): Path where user_int.csv is located
+        file_name (str): File name of the user inference data (e.g., 'user_int.csv')
+        logger: Logger for status messages
+
+    Returns:
+        Tuple of (merged_X, merged_y)
+    """
+    user_int_path = os.path.join(data_path, file_name)
+
+    if not os.path.exists(user_int_path):
+        logger.warning(f"User inference file not found at {user_int_path}. Skipping merge.")
+        return base_X, base_y
+
+    try:
+        user_df = pd.read_csv(user_int_path)
+    except Exception as e:
+        logger.error(f"Failed to read user inference file: {e}")
+        return base_X, base_y
+
+    if 'admited_value' not in user_df.columns:
+        logger.error("'admited_value' column missing in user inference data.")
+        return base_X, base_y
+
+    # Clean and validate user data
+    user_df.columns = user_df.columns.str.replace(r"[^\w]", "_", regex=True)
+    user_df = user_df.replace('?', pd.NA).dropna()
+
+    try:
+        X_user = user_df.drop(columns=['admited_value']).astype(float)
+        y_user = user_df['admited_value']
+    except Exception as e:
+        logger.error(f"Failed to process user inference data: {e}")
+        return base_X, base_y
+
+    merged_X = pd.concat([base_X, X_user], ignore_index=True)
+    merged_y = pd.concat([base_y, y_user], ignore_index=True)
+
+    logger.info(f"Merged user inference data: {X_user.shape[0]} records added.")
+    return merged_X, merged_y
+
+
+
 df = pd.read_csv(os.path.join(data_path, data_file))
 columns_with_question = df.columns[(df == '?').any()].tolist()
 if len(columns_with_question) > 0:
@@ -33,6 +83,8 @@ if len(columns_with_question) > 0:
 X = df.drop(columns=['admited_value'])
 X = X.astype(float) # Convert all columns to float, handling non-numeric gracefully
 y = df['admited_value']
+
+X, y = merge_user_inference_data(X, y, config.data_path, "users_inputs.csv", logger)
 
 # Clean column names
 X.columns = X.columns.str.replace(r"[^\w]", "_", regex=True)

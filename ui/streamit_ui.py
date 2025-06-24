@@ -191,6 +191,8 @@ with st.sidebar:
             summary = result.get("summary", ["No summary returned"])[0]
             confidence = result.get("confidence_percent", [None])[0]
 
+            st.session_state.prediction = prediction
+
             st.success(f"Class: {prediction}")
             st.info(f"Summary: {summary}")
             if confidence is not None:
@@ -207,6 +209,8 @@ with st.sidebar:
         if not features:
             st.warning("❗ No features to save. Please submit the form first.")
             st.stop()
+        prediction = st.session_state.get("prediction", None)
+        features.update({"admited_value": float(prediction)})  # Add prediction to features
         try:
             save_response = requests.post(save_api, json=features, timeout=15)
             save_result = save_response.json()
