@@ -10,6 +10,8 @@ from common.utils import get_valid_mlflow_urls
 import pandas as pd
 import os
 from fastapi.responses import JSONResponse
+from threading import Lock
+
 
 logger = init_logger(__name__)
 app = FastAPI()
@@ -35,6 +37,10 @@ except Exception as e:
     logger.error(f"Failed to load model from MLflow registry: {e}")
     # stop the application if model loading fails
     raise RuntimeError(f"Model loading failed: {e}")
+
+# Global state for current model
+current_model = {"version": MODEL_VERSION, "model": model}
+model_lock = Lock()
 
 # Define the directory to save input data
 SAVE_DIR = config.data_path
@@ -79,6 +85,43 @@ class InputData(BaseModel):
     diag_other: float
 
 
+def load_model_version(version: str):
+    try:
+        mlflow.set_tracking_uri(get_valid_mlflow_urls())
+        loaded_model = mlflow.pyfunc.load_model(f"models:/{MODEL_NAME}/{version}")
+        return loaded_model
+    except Exception as e:
+        logger.error(f"Error loading model version {version}: {e}")
+        return None
+
+@app.get("/model_versions")
+def list_model_versions():
+    try:
+        mlflow.set_tracking_uri(get_valid_mlflow_urls())
+        client = mlflow.tracking.MlflowClient()
+        versions = client.get_latest_versions(MODEL_NAME)
+        return {
+            "model_name": MODEL_NAME,
+            "available_versions": [v.version for v in versions]
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch model versions: {e}")
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
+@app.post("/set_model_version")
+def set_model_version(version: str = Query(..., description="Version number to activate")):
+    with model_lock:
+        loaded_model = load_model_version(version)
+        if loaded_model is None:
+            return JSONResponse(status_code=400, content={"error": f"Failed to load model version {version}"})
+        
+        current_model["version"] = version
+        current_model["model"] = loaded_model
+        logger.info(f"Switched to model version {version}")
+        return {"status": "success", "active_version": version}
+
+
+
 @app.post("/predict")
 def predict(input: InputData):
     # Step 1: Convert input to dict
@@ -101,7 +144,10 @@ def predict(input: InputData):
     logger.info(f"Formatted input data: {df.to_dict(orient='records')}")
 
     # Step 4: Predict
-    pred = model.predict(df)
+    with model_lock:
+        active_model = current_model["model"]
+    pred = active_model.predict(df)
+
     # Step 5: Map prediction to summary
     pred_list = pred.tolist()
     summary_map = {
@@ -199,8 +245,8 @@ def get_model_info():
     if model:
         return {
             "model_name": MODEL_NAME,
-            "model_version": MODEL_VERSION,
-            "model_loaded": True
+            "model_version": current_model["version"],
+            "model_loaded": current_model["model"] is not None
         }
     else:
         return {"model_loaded": False, "error": "Model not loaded"}
