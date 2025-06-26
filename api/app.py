@@ -44,7 +44,7 @@ model_lock = Lock()
 
 # Define the directory to save input data
 SAVE_DIR = config.data_path
-CSV_FILE = os.path.join(SAVE_DIR, "users_inputs.csv")
+CSV_FILE = os.path.join(SAVE_DIR, config.user_input_file )
 #os.makedirs(SAVE_DIR, exist_ok=True)
 
 

@@ -119,7 +119,7 @@ install-api:
 	@echo "Using image name: $(API_TAG)"
 	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(VERSION)
 
-.PHONY: build-api install-api load-api 
+.PHONY: build-api install-api load-api mae
 
 
 # Configurable variables

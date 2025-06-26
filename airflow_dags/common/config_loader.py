@@ -14,6 +14,8 @@ class SimpleConfig:
     new_data_file: str
     model_file: str  
     model_name: str
+    user_input_file: str
+    
 
 def load_yaml_config(env: str = 'prd', path:str = '/opt/airflow/dags/') -> dict:
     path = f"{path}config/config.{env}.yaml"
