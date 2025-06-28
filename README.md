@@ -1,46 +1,5 @@
 # Mediwatch
 
-## Impact of HbA1c Measurement on Hospital Readmission Rates
-
-This project investigates whether measuring HbA1c (a marker of long-term blood glucose control) during hospital admission is associated with lower readmission rates in diabetic patients.
-
----
-
-### Key Inclusion Criteria
-
-- Inpatient encounters only  
-- Diabetes was diagnosed during the encounter  
-- Stay between 1–14 days  
-- Lab tests and medications administered  
-
----
-
-### Key Variables
-
-- **HbA1c test status**: Measured or not; if measured, result categorized as normal or high  
-- **Medication change**: Whether diabetic medication was adjusted  
-- **Readmission**: Within 30 days or not  
-
----
-
-### Methods
-
-- Multivariable logistic regression to assess the impact of HbA1c testing on readmission  
-- Controlled for: age, race, admission type, primary diagnosis, medical specialty, and time in hospital  
-- Analyzed interactions between variables  
-
----
-
-### Main Findings
-
-- Only **18.4%** of diabetic patients had their HbA1c measured during hospital stay  
-- **Medication changes** occurred more often when HbA1c was measured (**55% vs 42.5%**)  
-- **Readmission rates** were lower when HbA1c was measured (**8.7% vs 9.4%**)  
-- Greatest benefit was observed when **diabetes was the primary diagnosis**  
-- HbA1c measurement was a **better predictor of reduced readmission** than the actual test result  
-
----
-
 ## Business Problem
 
 Patient readmission remains a key challenge in healthcare, leading to:
