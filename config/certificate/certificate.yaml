@@ -1,0 +1,15 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: registry-tls
+  namespace: registry
+spec:
+  secretName: registry-tls
+  duration: 2160h
+  renewBefore: 360h
+  commonName: registry.local
+  dnsNames:
+    - registry.local
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer

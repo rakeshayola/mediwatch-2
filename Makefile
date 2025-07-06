@@ -1,9 +1,6 @@
-# Configurable variables
-IMAGE_NAME := my-airflow-mlflow
-VERSION ?= latest
-VALUES_FILE := config/airflow/values.yaml
-TAG := $(IMAGE_NAME):$(VERSION)
 
+VERSION ?= latest
+LOCAL_REGISTRY = registry.local
 PYTHON_VERSION := 3.12.9
 PYTHON_BIN := python3.12
 VENV_DIR := .venv
@@ -33,31 +30,9 @@ pclean:
 	rm -rf $(VENV_DIR)
 	@echo "🧹 Removed virtual environment."
 
-
-
-# Default target
-all: build push helm
-	@echo "All tasks completed."
-
-# Build the Docker image
-build: 
-	@echo "Building Docker image $(TAG)..."
-	docker build -t $(TAG) -f config/airflow/Dockerfile .
-
-# Push to Minikube (no actual push needed — Minikube uses local Docker registry)
-push: 
-	@echo "Pushing Docker image $(TAG) to Minikube..."
-	minikube image load $(TAG)
-	
-
-helm:
-	@echo "Installing/Upgrading Helm chart..."
-	helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f $(VALUES_FILE) --set images.airflow.tag=$(VERSION)
-
-# Clean up
-clean:
-	@echo "Removing image $(TAG)..."
-	docker rmi $(TAG)
+# #########################################################################
+# General targets
+# #########################################################################
 
 copy-file: create-dir
 	sudo cp airflow_dags/*.py $(DEPLOY_DIR)
@@ -91,26 +66,72 @@ dev-create-dir:
 	sudo mkdir -p $(DEV_DIR)/data/
 	sudo mkdir -p $(DEV_DIR)/config/
 
+check-local-registry:
+		@echo "Checking if registry $(LOCAL_REGISTRY) is running..."
+	@if curl -s http://$(LOCAL_REGISTRY)/v2/_catalog > /dev/null; then \
+		echo "Registry $(LOCAL_REGISTRY) is running."; \
+	else \
+		echo "Error: Registry $(LOCAL_REGISTRY) is not accessible. Start the registry before pushing images."; \
+		exit 1; \
+	fi
 
-# build api
+# #########################################################################
+# Airflow specific targets
+# #########################################################################
+
+# Configurable variables
+AF_IMAGE_NAME := my-airflow-mlflow
+AF_VALUES_FILE := config/airflow/values.yaml
+AF_TAG := $(AF_IMAGE_NAME):$(VERSION)
+
+all-airflow: build-airflow install-airflow
+	@echo "All Airflow tasks completed."
+
+# Build the Docker image
+build-airflow: check-local-registry
+	@echo "Building Docker image $(AF_TAG)..."
+	docker build -t $(AF_TAG) -f config/airflow/Dockerfile .
+	@echo "Pushing Docker image $(AF_TAG) to local registry..."
+	docker tag  $(AF_TAG) $(LOCAL_REGISTRY)/$(AF_TAG)
+	docker push $(LOCAL_REGISTRY)/$(AF_TAG)
+
+install-airflow:
+	@echo "Installing/Upgrading Helm chart..."
+	helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f $(AF_VALUES_FILE) --set images.airflow.tag=$(VERSION)
+
+rmi-airflow:
+	@echo "Removing image $(AF_TAG)..."
+	- docker rmi $(AF_TAG)
+	@echo "Removing image from local registry..."
+	@curl -X DELETE https://$(LOCAL_REGISTRY)/v2/$(AF_IMAGE_NAME)/manifests/<digest>
+	@echo "Image removed from local registry."
+
+# Clean up
+uninstall-airflow:
+	@echo "Uninstalling Airflow..."
+	helm uninstall airflow --namespace airflow
+	@echo "Removing persistent volume claim..."
+	kubectl delete pvc -n airflow --all || true
+	@echo "Airflow uninstalled and PVCs removed."
+	
+.PHONY: build-airflow install-airflow rmi-airflow uninstall-airflow
+
+# #########################################################################
+# Mediwatch specific targets
+# #########################################################################
 
 # Configurable variables
 API_IMAGE_NAME := mediwatch-rest-api
 API_VALUES_FILE := ./api/config/values.yaml
 API_TAG := $(API_IMAGE_NAME):$(VERSION)
 
-# Build the Docker image
-all-api: build-api load-api install-api
-	@echo "All tasks completed."
-
 build-api: 
 	@echo "Building Docker image $(API_TAG)..."
 	docker build -t $(API_TAG) -f api/Dockerfile .
-	
-load-api: 
-	@echo "Loading Docker image $(API_TAG) to Minikube..."
-	minikube image load $(API_TAG)
-
+	@echo "Pushing Docker image $(API_TAG) to local registry..."
+	docker tag  $(API_TAG) $(LOCAL_REGISTRY)/$(API_TAG)
+	docker push $(LOCAL_REGISTRY)/$(API_TAG)
+		
 install-api:
 	@echo "Installing/Upgrading Helm chart..."
 	kubectl apply -f ./api/config/pv-api.yaml
@@ -119,24 +140,38 @@ install-api:
 	@echo "Using image name: $(API_TAG)"
 	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(VERSION)
 
-.PHONY: build-api install-api load-api mae
+rmi-api:
+	@echo "Removing image $(API_TAG)..."
+	docker rmi $(API_TAG)
+	@echo "Removing image from local registry..."
+	@curl -X DELETE $(LOCAL_REGISTRY)/v2/$(API_IMAGE_NAME)/manifests/$(shell docker inspect --format '{{index .RepoDigests 0}}' $(LOCAL_REGISTRY)/$(API_TAG) | sed 's/sha256://')
+	@echo "Image removed from local registry."
 
+uninstall-api:
+	@echo "Cleaning up Mediwatch API..."
+	helm uninstall mediwatchapi --namespace mediwatch
+	@echo "Removing persistent volume claim..."
+	kubectl delete -f ./api/config/pv-api.yaml
+	
+
+.PHONY: build-api install-api rmi-api uninstall-api
+
+# #########################################################################
+# Mediwatch UI specific targets
+# #########################################################################
 
 # Configurable variables
 UI_IMAGE_NAME := mediwatch-ui
 UI_VALUES_FILE := ./ui/config/values.yaml
 UI_TAG := $(UI_IMAGE_NAME):$(VERSION)
 # Build the Docker image
-all-ui: build-ui load-ui install-ui
-	@echo "All tasks completed."
 
-build-ui: 
+build-ui: check-local-registry
 	@echo "Building Docker image $(UI_TAG)..."
 	docker build -t $(UI_TAG) -f ui/Dockerfile .
-	
-load-ui: 
-	@echo "Loading Docker image $(UI_TAG) to Minikube..."
-	minikube image load $(UI_TAG)
+	@echo "Pushing Docker image $(UI_TAG) to local registry..."
+	docker tag  $(UI_TAG) $(LOCAL_REGISTRY)/$(UI_TAG)
+	docker push $(LOCAL_REGISTRY)/$(UI_TAG)
 
 install-ui:
 	@echo "Installing/Upgrading Helm chart..."
@@ -146,11 +181,47 @@ install-ui:
 	helm upgrade --install mediwatchui ./ui/config --namespace mediwatch  -f $(UI_VALUES_FILE) --set images.tag=$(VERSION)
 
 # Clean up
-uninstall-mw:
-	@echo "Removing image"
-	-helm uninstall mediwatchapi --namespace mediwatch  
-	-helm uninstall mediwatchui --namespace mediwatch  
-	- minikube image rm docker.io/library/mediwatch-rest-api:${VERSION}
-	- minikube image rm docker.io/library/mediwatch-ui:${VERSION}
+rmi-ui:
+	@echo "Removing image $(UI_TAG)..."
+	docker rmi $(UI_TAG)
+	@echo "Removing image from local registry..."
+	@curl -X DELETE $(LOCAL_REGISTRY)/v2/$(UI_IMAGE_NAME)/manifests/$(shell docker inspect --format '{{index .RepoDigests 0}}' $(LOCAL_REGISTRY)/$(UI_TAG) | sed 's/sha256://')
 
-.PHONY: build-ui install-ui load-ui uninstall-mw
+uninstall-ui:
+	@echo "Uninstalling Mediwatch UI..."
+	helm uninstall mediwatchui --namespace mediwatch
+	
+.PHONY: build-ui install-ui rmi-ui uninstall-ui
+
+# #########################################################################
+# Jenkins specific targets
+# #########################################################################
+
+# Configurable variables
+JENKINS_NAMESPACE ?= jenkins
+JENKINS_POD ?= $(shell kubectl get pod -n $(JENKINS_NAMESPACE) -l app.kubernetes.io/component=jenkins-controller -o jsonpath='{.items[0].metadata.name}')
+BACKUP_FILE ?= ./config/jenkins/jenkins_backup.tar.gz
+
+.PHONY: jenkins-backup
+jenkins-backup:
+	@echo "Backing up Jenkins configuration from pod: $(JENKINS_POD)"
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- tar czvf /tmp/$(BACKUP_FILE) -C /var/jenkins_home .
+	kubectl cp $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/$(BACKUP_FILE) $(BACKUP_FILE)
+	@echo "Backup completed: $(BACKUP_FILE)"
+
+.PHONY: jenkins-restore
+jenkins-restore:
+	@if [ ! -f $(BACKUP_FILE) ]; then \
+		echo "Backup file $(BACKUP_FILE) not found. Please specify BACKUP_FILE=<file>."; \
+		exit 1; \
+	fi
+	@echo "Restoring Jenkins configuration to pod: $(JENKINS_POD)"
+	kubectl cp $(BACKUP_FILE) $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/restore_jenkins_backup.tar.gz
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- bash -c "\
+		kill 1; \
+		tar --exclude='casc_configs' --exclude='.cache' --overwrite -xzvf /tmp/restore_jenkins_backup.tar.gz -C /var/jenkins_home"
+	@echo "Restore completed. Jenkins will restart with restored configuration."
+.PHONY: jenkins-admin
+jenkins-admin:
+	@echo "Creating Jenkins admin password..."
+	kubectl exec --namespace jenkins -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/additional/chart-admin-password && echo

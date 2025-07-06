@@ -1,0 +1,217 @@
+# Configurable variables
+VERSION ?= latest
+VALUES_FILE := config/airflow/values.yaml
+
+PYTHON_VERSION := 3.12.9
+PYTHON_BIN := python3.12
+VENV_DIR := .venv
+VENV_BIN := $(VENV_DIR)/bin
+PIP := $(VENV_BIN)/pip
+
+DEPLOY_DIR := /var/mw/airflow_dags
+DEV_DIR := /opt/airflow/dags
+LOCAL_REGISTRY = calhost:5000
+
+.PHONY: psetup pclean pactivate
+
+psetup:
+	@echo "Checking if $(PYTHON_BIN) is installed..."
+	@which $(PYTHON_BIN) || (echo "❌ $(PYTHON_BIN) not found. Please install it using apt." && exit 1)
+	@echo "Creating virtual environment..."
+	$(PYTHON_BIN) -m venv $(VENV_DIR)
+	@echo "Installing dependencies from requirements.txt..."
+	$(PIP) install --upgrade pip
+	$(PIP) install -r config/airflow/requirements.txt
+	@echo "Setup complete. Run 'make activate' to activate."
+
+pactivate: 
+	@echo "To activate the virtual environment:"
+	@echo "source $(VENV_DIR)/bin/activate"
+
+pclean:
+	rm -rf $(VENV_DIR)
+	@echo "🧹 Removed virtual environment."
+
+
+copy-file: create-dir
+	sudo cp airflow_dags/*.py $(DEPLOY_DIR)
+	sudo cp airflow_dags/scripts/*.py $(DEPLOY_DIR)/scripts/
+	sudo cp airflow_dags/config/*.yaml $(DEPLOY_DIR)/config/
+	sudo cp notebooks/*.ipynb $(DEPLOY_DIR)/notebooks/
+	sudo chmod 775 -R $(DEPLOY_DIR)
+
+create-dir:
+	sudo mkdir -p $(DEPLOY_DIR)
+	sudo mkdir -p $(DEPLOY_DIR)/scripts/
+	sudo mkdir -p $(DEPLOY_DIR)/notebooks/
+	sudo mkdir -p $(DEPLOY_DIR)/output/
+	sudo mkdir -p $(DEPLOY_DIR)/logs/
+	sudo mkdir -p $(DEPLOY_DIR)/data/
+	sudo mkdir -p $(DEPLOY_DIR)/config/
+
+dev-copy-file: dev-create-dir
+	sudo cp airflow_dags/*.py $(DEV_DIR)
+	sudo cp airflow_dags/scripts/*.py $(DEV_DIR)/scripts/
+	sudo cp airflow_dags/config/*.yaml $(DEV_DIR)/config/
+	sudo cp notebooks/*.ipynb $(DEV_DIR)/notebooks/
+	sudo chmod 777 -R $(DEV_DIR)
+
+dev-create-dir:
+	sudo mkdir -p $(DEV_DIR)
+	sudo mkdir -p $(DEV_DIR)/scripts/
+	sudo mkdir -p $(DEV_DIR)/notebooks/
+	sudo mkdir -p $(DEV_DIR)/output/
+	sudo mkdir -p $(DEV_DIR)/logs/
+	sudo mkdir -p $(DEV_DIR)/data/
+	sudo mkdir -p $(DEV_DIR)/config/
+
+check-local-registry:
+	@echo "Checking if local Docker registry is running at $(LOCAL_REGISTRY)..."
+	@docker ps --filter "name=registry" --format '{{.Names}}' | grep -q registry && echo "Local registry found." || (echo "Local registry not running. Starting it..." && docker run -d -p 5000:5000 --name registry registry:2)
+
+# Default target
+all: build_airflow push_airflow install_airflow
+	@echo "All tasks completed."
+
+# Build and push Docker image 
+build_docker_image:
+	@echo "Building Docker image $(TAG)..."
+	docker build -t $(TAG) -f $(Dockerfile) .
+
+push_docker_image: check-local-registry
+	@echo "Pushing Docker image $(IMAGE_NAME):$(TAG) to local registry..."
+	docker tag $(IMAGE_NAME) $(LOCAL_REGISTRY)/$(TAG)
+	docker push $(LOCAL_REGISTRY)/$(TAG)
+
+remove_docker_image:
+	@echo "Removing Docker image $(TAG)..."
+	docker rmi $(TAG)
+	@echo "Removing image from local registry..."
+	@curl -X DELETE $(LOCAL_REGISTRY)/v2/$(IMAGE_NAME)/manifests/$(shell docker inspect --format '{{index .RepoDigests 0}}' $(LOCAL_REGISTRY)/$(TAG) | sed 's/sha256://')
+	@echo "Image removed from local registry."
+
+PHONY: build_docker_image push_docker_image
+
+# #########################################################################
+# Airflow specific targets
+# #########################################################################
+# Configurable variables
+set-vars-airflow:
+	$(eval IMAGE_NAME := my-airflow-mlflow)
+	$(eval TAG := $(IMAGE_NAME):$(VERSION))
+	
+VALUES_FILE := ./config/airflow/values.yaml
+
+# Build the Docker image
+build_airflow: set-vars-airflow build_docker_image push_docker_image install_airflow
+	@echo "Airflow Docker image built and pushed."
+	
+# install Airflow using Helm
+install_airflow: 
+	@echo "Installing/Upgrading Helm chart..."
+	helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f $(VALUES_FILE) --set images.airflow.tag=$(VERSION)
+
+# Clean up
+clean_airflow: set-vars-airflow remove_docker_image
+	@echo "Removing image $(TAG)..."
+	helm uninstall airflow --namespace airflow
+
+.PHONY: build_airflow install_airflow clean_airflow
+
+
+# #########################################################################
+# Mediwatch API and UI specific targets
+# #########################################################################
+# Configurable variables
+set-vars-ui-mediwatch:
+	$(eval IMAGE_NAME := mediwatch-rest-api)
+	$(eval TAG := mediwatch-rest-api:$(VERSION))
+	$(eval Dockerfile := ./api/Dockerfile)
+
+API_VALUES_FILE := ./api/config/values.yaml
+
+# Build the Docker image
+build-api: set-vars-ui-mediwatch build_docker_image push_docker_image install_api
+	@echo "Building Docker image $(API_TAG)..."
+	docker build -t $(API_TAG) -f api/Dockerfile .
+	
+install-api:
+	@echo "Installing/Upgrading Helm chart..."
+	kubectl apply -f ./api/config/pv-api.yaml
+	kubectl create namespace mediwatch || true
+	@echo "Installing/Upgrading Helm chart for Mediwatch API..."
+	@echo "Using image name: $(API_TAG)"
+	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(VERSION)
+
+# Clean up
+clean_api: set-vars-ui-mediwatch remove_docker_image
+	@echo "Removing image $(TAG)..."
+	helm uninstall mediwatch --namespace mediwatchapi
+
+.PHONY: build-api install-api load-api mae
+
+# #########################################################################
+# Mediwatch UI specific targets
+# #########################################################################
+# Set variables for Mediwatch UI
+set-vars-ui-mediwatch:
+	$(eval UI_IMAGE_NAME := mediwatch-ui)
+	$(eval UI_TAG := $(UI_IMAGE_NAME):$(VERSION))
+
+# Configurable variables
+UI_IMAGE_NAME := mediwatch-ui
+
+# Build the Docker image
+all-ui: set-vars-ui-mediwatch  build_docker_image push_docker_image install_ui
+	@echo "All tasks completed."
+
+build-ui: 
+	@echo "Building Docker image $(UI_TAG)..."
+	docker build -t $(UI_TAG) -f ui/Dockerfile .
+	
+install-ui:
+	@echo "Installing/Upgrading Helm chart..."
+	kubectl create namespace mediwatch || true
+	@echo "Installing/Upgrading Helm chart for Mediwatch UI..."
+	@echo "Using image name: $(UI_TAG)"
+	helm upgrade --install mediwatchui ./ui/config --namespace mediwatch  -f $(UI_VALUES_FILE) --set images.tag=$(VERSION)
+
+# Clean up
+uninstall-mw: set-vars-ui-mediwatch remove_docker_image
+	@echo "Removing image"
+	-helm uninstall mediwatchui --namespace mediwatch  
+
+.PHONY: build-ui install-ui load-ui uninstall-mw
+
+# #########################################################################
+# Jenkins specific targets
+# #########################################################################
+
+# Configurable variables
+JENKINS_NAMESPACE ?= jenkins
+JENKINS_POD ?= $(shell kubectl get pod -n $(JENKINS_NAMESPACE) -l app.kubernetes.io/component=jenkins-controller -o jsonpath='{.items[0].metadata.name}')
+BACKUP_FILE ?= ./config/jenkins/jenkins_backup.tar.gz
+
+.PHONY: jenkins-backup
+jenkins-backup:
+	@echo "Backing up Jenkins configuration from pod: $(JENKINS_POD)"
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- tar czvf /tmp/$(BACKUP_FILE) -C /var/jenkins_home .
+	kubectl cp $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/$(BACKUP_FILE) $(BACKUP_FILE)
+	@echo "Backup completed: $(BACKUP_FILE)"
+
+.PHONY: jenkins-restore
+jenkins-restore:
+	@if [ ! -f $(BACKUP_FILE) ]; then \
+		echo "Backup file $(BACKUP_FILE) not found. Please specify BACKUP_FILE=<file>."; \
+		exit 1; \
+	fi
+	@echo "Restoring Jenkins configuration to pod: $(JENKINS_POD)"
+	kubectl cp $(BACKUP_FILE) $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/restore_jenkins_backup.tar.gz
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- bash -c "\
+		kill 1; \
+		tar --exclude='casc_configs' --exclude='.cache' --overwrite -xzvf /tmp/restore_jenkins_backup.tar.gz -C /var/jenkins_home"
+	@echo "Restore completed. Jenkins will restart with restored configuration."
+.PHONY: jenkins-admin
+jenkins-admin:
+	@echo "Creating Jenkins admin password..."
+	kubectl exec --namespace jenkins -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/additional/chart-admin-password && echo
