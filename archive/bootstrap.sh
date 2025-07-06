@@ -43,11 +43,6 @@ fi
 if [ "$MODE" == "cleanup" ]; then
     echo "🧹 Cleaning up Minikube, Airflow, MLflow, Docker..."
 
-    # echo "Uninstalling Airflow namespace..."
-    helm uninstall airflow -n airflow  --ignore-not-found 
-    helm uninstall mlflow -n mlflow  --ignore-not-found 
-    helm uninstall jenkins -n jenkins  --ignore-not-found 
-
     echo "Stopping Minikube..."
     minikube stop || true
     minikube delete || true

@@ -107,7 +107,7 @@ config:
 
 images:
   airflow:
-    repository: registry.local/my-airflow-mlflow
+    repository: localhost:32000/my-airflow-mlflow
     tag: latest
 
 migrations:

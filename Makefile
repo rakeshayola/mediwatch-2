@@ -1,6 +1,6 @@
 
 VERSION ?= latest
-LOCAL_REGISTRY = registry.local
+LOCAL_REGISTRY = localhost:32000
 PYTHON_VERSION := 3.12.9
 PYTHON_BIN := python3.12
 VENV_DIR := .venv
@@ -8,6 +8,7 @@ VENV_BIN := $(VENV_DIR)/bin
 PIP := $(VENV_BIN)/pip
 
 DEPLOY_DIR := /var/mw/airflow_dags
+DEPLOY_DIR_ML := /var/mw/mlartifacts
 DEV_DIR := /opt/airflow/dags
 
 .PHONY: psetup pclean pactivate
@@ -40,9 +41,11 @@ copy-file: create-dir
 	sudo cp airflow_dags/config/*.yaml $(DEPLOY_DIR)/config/
 	sudo cp notebooks/*.ipynb $(DEPLOY_DIR)/notebooks/
 	sudo chmod 775 -R $(DEPLOY_DIR)
+	sudo chmod 775 -R $(DEPLOY_DIR_ML)
 
 create-dir:
 	sudo mkdir -p $(DEPLOY_DIR)
+	sudo mkdir -p $(DEPLOY_DIR_ML)
 	sudo mkdir -p $(DEPLOY_DIR)/scripts/
 	sudo mkdir -p $(DEPLOY_DIR)/notebooks/
 	sudo mkdir -p $(DEPLOY_DIR)/output/
@@ -83,6 +86,7 @@ check-local-registry:
 AF_IMAGE_NAME := my-airflow-mlflow
 AF_VALUES_FILE := config/airflow/values.yaml
 AF_TAG := $(AF_IMAGE_NAME):$(VERSION)
+AF_HELM_RELEASE := 1.16.0
 
 all-airflow: build-airflow install-airflow
 	@echo "All Airflow tasks completed."
@@ -97,7 +101,7 @@ build-airflow: check-local-registry
 
 install-airflow:
 	@echo "Installing/Upgrading Helm chart..."
-	helm upgrade --install airflow apache-airflow/airflow  --namespace airflow  -f $(AF_VALUES_FILE) --set images.airflow.tag=$(VERSION)
+	helm upgrade --install airflow apache-airflow/airflow  --namespace airflow --version $(AF_HELM_RELEASE) -f $(AF_VALUES_FILE) --set images.airflow.tag=$(VERSION)
 
 rmi-airflow:
 	@echo "Removing image $(AF_TAG)..."
