@@ -103,7 +103,7 @@ build-airflow: check-local-registry
 
 install-airflow:
 	@echo "Installing/Upgrading Helm chart..."
-	helm upgrade --install airflow apache-airflow/airflow  --namespace airflow --version $(AF_HELM_RELEASE) -f $(AF_VALUES_FILE) --set images.airflow.tag=$(VERSION)
+	helm upgrade --install airflow apache-airflow/airflow  --namespace airflow --version $(AF_HELM_RELEASE) -f $(AF_VALUES_FILE) --set image.airflow.tag=$(VERSION)
 
 rmi-airflow:
 	@echo "Removing image $(AF_TAG)..."
@@ -145,7 +145,7 @@ install-api:
 	kubectl apply -f ./api/config/pv-api.yaml || true 
 	@echo "Installing/Upgrading Helm chart for Mediwatch API..."
 	@echo "Using image name: $(API_TAG)"
-	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set images.tag=$(VERSION)
+	helm upgrade --install mediwatchapi ./api/config --namespace mediwatch  -f $(API_VALUES_FILE) --set image.tag=$(VERSION)
 
 rmi-api:
 	@echo "Removing image $(API_TAG)..."
@@ -186,7 +186,7 @@ install-ui:
 	kubectl create namespace mediwatch || true
 	@echo "Installing/Upgrading Helm chart for Mediwatch UI..."
 	@echo "Using image name: $(API_TAG)"
-	helm upgrade --install mediwatchui ./ui/config --namespace mediwatch  -f $(UI_VALUES_FILE) --set images.tag=$(VERSION)
+	helm upgrade --install mediwatchui ./ui/config --namespace mediwatch  -f $(UI_VALUES_FILE) --set image.tag=$(VERSION)
 
 # Clean up
 rmi-ui:
