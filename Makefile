@@ -205,41 +205,63 @@ uninstall-ui:
 # #########################################################################
 
 # Configurable variables
+
 JENKINS_NAMESPACE ?= jenkins
 JENKINS_POD ?= $(shell kubectl get pod -n $(JENKINS_NAMESPACE) -l app.kubernetes.io/component=jenkins-controller -o jsonpath='{.items[0].metadata.name}')
 BACKUP_FILE ?= ./config/jenkins/jenkins_backup.tar.gz
-BACKUP_FILENAME ?= jenkins_backup.tar.gz
 
 .PHONY: jenkins-backup
 jenkins-backup:
-	@echo "Backing up Jenkins configuration from pod: $(JENKINS_POD)"
+	@echo "Backing up Jenkins credentials and user configurations from pod: $(JENKINS_POD)"
 	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- \
-		tar czvf /tmp/$(BACKUP_FILENAME) -C /var/jenkins_home .
-	kubectl cp $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/$(BACKUP_FILENAME) $(BACKUP_FILE)
-	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- rm /tmp/$(BACKUP_FILENAME)
-	@echo "✅ Backup completed: $(BACKUP_FILE)"
+		tar czvf /tmp/jenkins_creds_users_backup.tar.gz \
+			-C /var/jenkins_home \
+			credentials.xml \
+			secrets \
+			users \
+			config.xml \
+			jobs
+	kubectl cp $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/jenkins_creds_users_backup.tar.gz $(BACKUP_FILE)
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- rm /tmp/jenkins_creds_users_backup.tar.gz
+	@echo "Backup completed: $(BACKUP_FILE)"
+
+JENKINS_NAMESPACE ?= jenkins
+BACKUP_FILE ?= ./config/jenkins/jenkins_creds_users_backup.tar.gz
+HELPER_POD_NAME ?= jenkins-restore-helper
+HELPER_YAML ?= config/jenkins/restore-pod.yaml
 
 .PHONY: jenkins-restore
 jenkins-restore:
 	@if [ ! -f $(BACKUP_FILE) ]; then \
-		echo "❌ Backup file $(BACKUP_FILE) not found. Please specify BACKUP_FILE=<file>."; \
+		echo "Backup file $(BACKUP_FILE) not found. Please specify BACKUP_FILE=<file>."; \
 		exit 1; \
 	fi
-	@echo "✅ Restoring Jenkins configuration to pod: $(JENKINS_POD)"
 
-	@echo "📦 Copying backup archive into Jenkins pod..."
-	kubectl cp $(BACKUP_FILE) $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/restore_jenkins_backup.tar.gz
+	@echo "Scaling down Jenkins to 0 replicas..."
+	kubectl scale statefulset jenkins -n $(JENKINS_NAMESPACE) --replicas=0
+	kubectl wait --for=delete pod -l app.kubernetes.io/component=jenkins-controller -n $(JENKINS_NAMESPACE) --timeout=120s
 
-	@echo "🛑 Stopping Jenkins safely before restoration..."
-	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- bash -c "while curl -s http://localhost:8080/login > /dev/null; do echo 'Waiting for Jenkins to shutdown...'; sleep 5; done" &
+	@echo "Applying restore helper pod YAML: $(HELPER_YAML)"
+	kubectl apply -f $(HELPER_YAML)
 
-	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- bash -c "\
-		kill -SIGTERM 1; \
-		sleep 10; \
-		tar --exclude='casc_configs' --exclude='.cache' --overwrite -xzvf /tmp/restore_jenkins_backup.tar.gz -C /var/jenkins_home; \
-		echo '✅ Restore completed inside pod.'"
+	@echo "Waiting for restore helper pod to be ready..."
+	kubectl wait --for=condition=Ready pod/$(HELPER_POD_NAME) -n $(JENKINS_NAMESPACE) --timeout=60s
 
-	@echo "♻️ Jenkins will restart automatically with the restored configuration."
+	@echo "Installing tar inside the restore helper pod..."
+	kubectl exec -n $(JENKINS_NAMESPACE) $(HELPER_POD_NAME) -- bash -c "apt-get update && apt-get install -y tar"
+
+	@echo "Copying backup archive to the restore helper pod..."
+	kubectl cp $(BACKUP_FILE) $(JENKINS_NAMESPACE)/$(HELPER_POD_NAME):/tmp/jenkins_creds_users_backup.tar.gz
+
+	@echo "Extracting backup inside the restore helper pod..."
+	kubectl exec -n $(JENKINS_NAMESPACE) $(HELPER_POD_NAME) -- bash -c "tar -xzvf /tmp/jenkins_creds_users_backup.tar.gz -C /var/jenkins_home"
+
+	@echo "Cleaning up the restore helper pod..."
+	kubectl delete -f $(HELPER_YAML)
+
+	@echo "Scaling Jenkins back up to 1 replica..."
+	kubectl scale statefulset jenkins -n $(JENKINS_NAMESPACE) --replicas=1
+
 
 .PHONY: jenkins-admin
 jenkins-admin:
