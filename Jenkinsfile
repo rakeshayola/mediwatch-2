@@ -76,7 +76,7 @@ spec:
                         echo "✅ Installing kubectl"
                         sh '''
                         # Install curl if not already present
-                        apk add --no-cache curl
+                        apk add --no-cache curl make
 
                         # Download and install kubectl
                         curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl
@@ -109,11 +109,7 @@ spec:
                 container('kubectl') {
                     script {
                         echo "✅ Deploying with Helm"
-                        sh """
-                        helm upgrade --install ${RELEASE_NAME} ${CHART_PATH} \\
-                            --set image.repository=${REGISTRY}/${IMAGE_NAME} \\
-                            --set image.tag=${IMAGE_TAG}
-                        """
+                        sh "make install-api VERSION=${BUILD_NUMBER}"
                     }
                 }
             }
