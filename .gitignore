@@ -5,3 +5,5 @@ airflow_dags/setup/build
 api/__pycache__/*
 *.crt
 *.key
+config/jenkins/jenkins_backup.tar.gz
+microk8s-kubeconfig

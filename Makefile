@@ -10,6 +10,8 @@ PIP := $(VENV_BIN)/pip
 DEPLOY_DIR := /var/mw/airflow_dags
 DEPLOY_DIR_ML := /var/mw/mlartifacts
 DEV_DIR := /opt/airflow/dags
+RMI := sudo microk8s ctr images rm 
+
 
 .PHONY: psetup pclean pactivate
 
@@ -107,8 +109,8 @@ rmi-airflow:
 	@echo "Removing image $(AF_TAG)..."
 	- docker rmi $(AF_TAG)
 	@echo "Removing image from local registry..."
-	@curl -X DELETE https://$(LOCAL_REGISTRY)/v2/$(AF_IMAGE_NAME)/manifests/<digest>
-	@echo "Image removed from local registry."
+	$(RMI) $(LOCAL_REGISTRY)/$(AF_TAG) || true
+	
 
 # Clean up
 uninstall-airflow:
@@ -148,8 +150,9 @@ rmi-api:
 	@echo "Removing image $(API_TAG)..."
 	docker rmi $(API_TAG)
 	@echo "Removing image from local registry..."
-	@curl -X DELETE $(LOCAL_REGISTRY)/v2/$(API_IMAGE_NAME)/manifests/$(shell docker inspect --format '{{index .RepoDigests 0}}' $(LOCAL_REGISTRY)/$(API_TAG) | sed 's/sha256://')
+	$(RMI) $(LOCAL_REGISTRY)/$(API_TAG) || true
 	@echo "Image removed from local registry."
+
 
 uninstall-api:
 	@echo "Cleaning up Mediwatch API..."
@@ -189,7 +192,7 @@ rmi-ui:
 	@echo "Removing image $(UI_TAG)..."
 	docker rmi $(UI_TAG)
 	@echo "Removing image from local registry..."
-	@curl -X DELETE $(LOCAL_REGISTRY)/v2/$(UI_IMAGE_NAME)/manifests/$(shell docker inspect --format '{{index .RepoDigests 0}}' $(LOCAL_REGISTRY)/$(UI_TAG) | sed 's/sha256://')
+	$(RMI) $(LOCAL_REGISTRY)/$(UI_TAG) || true
 
 uninstall-ui:
 	@echo "Uninstalling Mediwatch UI..."
@@ -205,27 +208,40 @@ uninstall-ui:
 JENKINS_NAMESPACE ?= jenkins
 JENKINS_POD ?= $(shell kubectl get pod -n $(JENKINS_NAMESPACE) -l app.kubernetes.io/component=jenkins-controller -o jsonpath='{.items[0].metadata.name}')
 BACKUP_FILE ?= ./config/jenkins/jenkins_backup.tar.gz
+BACKUP_FILENAME ?= jenkins_backup.tar.gz
 
 .PHONY: jenkins-backup
 jenkins-backup:
 	@echo "Backing up Jenkins configuration from pod: $(JENKINS_POD)"
-	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- tar czvf /tmp/$(BACKUP_FILE) -C /var/jenkins_home .
-	kubectl cp $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/$(BACKUP_FILE) $(BACKUP_FILE)
-	@echo "Backup completed: $(BACKUP_FILE)"
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- \
+		tar czvf /tmp/$(BACKUP_FILENAME) -C /var/jenkins_home .
+	kubectl cp $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/$(BACKUP_FILENAME) $(BACKUP_FILE)
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- rm /tmp/$(BACKUP_FILENAME)
+	@echo "✅ Backup completed: $(BACKUP_FILE)"
 
 .PHONY: jenkins-restore
 jenkins-restore:
 	@if [ ! -f $(BACKUP_FILE) ]; then \
-		echo "Backup file $(BACKUP_FILE) not found. Please specify BACKUP_FILE=<file>."; \
+		echo "❌ Backup file $(BACKUP_FILE) not found. Please specify BACKUP_FILE=<file>."; \
 		exit 1; \
 	fi
-	@echo "Restoring Jenkins configuration to pod: $(JENKINS_POD)"
+	@echo "✅ Restoring Jenkins configuration to pod: $(JENKINS_POD)"
+
+	@echo "📦 Copying backup archive into Jenkins pod..."
 	kubectl cp $(BACKUP_FILE) $(JENKINS_NAMESPACE)/$(JENKINS_POD):/tmp/restore_jenkins_backup.tar.gz
+
+	@echo "🛑 Stopping Jenkins safely before restoration..."
+	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- bash -c "while curl -s http://localhost:8080/login > /dev/null; do echo 'Waiting for Jenkins to shutdown...'; sleep 5; done" &
+
 	kubectl exec -n $(JENKINS_NAMESPACE) $(JENKINS_POD) -- bash -c "\
-		kill 1; \
-		tar --exclude='casc_configs' --exclude='.cache' --overwrite -xzvf /tmp/restore_jenkins_backup.tar.gz -C /var/jenkins_home"
-	@echo "Restore completed. Jenkins will restart with restored configuration."
+		kill -SIGTERM 1; \
+		sleep 10; \
+		tar --exclude='casc_configs' --exclude='.cache' --overwrite -xzvf /tmp/restore_jenkins_backup.tar.gz -C /var/jenkins_home; \
+		echo '✅ Restore completed inside pod.'"
+
+	@echo "♻️ Jenkins will restart automatically with the restored configuration."
+
 .PHONY: jenkins-admin
 jenkins-admin:
-	@echo "Creating Jenkins admin password..."
+	@echo "Get Jenkins admin password..."
 	kubectl exec --namespace jenkins -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/additional/chart-admin-password && echo

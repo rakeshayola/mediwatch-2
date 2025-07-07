@@ -24,10 +24,10 @@ webserver:
 scheduler:
   resources:
     requests:
-      cpu: 500m
+      cpu: "1"
       memory: 2Gi
     limits:
-      cpu: "1"
+      cpu: "2"
       memory: 4Gi
   extraVolumes:
     - name: mlartifacts

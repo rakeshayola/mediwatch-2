@@ -26,3 +26,11 @@ controller:
 
   serviceType: ClusterIP
   servicePort: 8080
+
+volumeMounts:
+  - name: kube-config
+    mountPath: /root/.kube
+volumes:
+  - name: kube-config
+    secret:
+      secretName: microk8s-kubeconfig

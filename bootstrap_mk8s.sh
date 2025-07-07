@@ -136,6 +136,16 @@ sudo cp /etc/hosts /etc/hosts_bk
 log_time "MicroK8s add-ons setup"
 
 # -----------------------------------
+# instal kubectl
+# -----------------------------------
+echo "Installing kubectl..."
+curl -LO "https://dl.k8s.io/release/$(curl -sL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+sudo rm kubectl
+log_time "kubectl installation"
+
+
+# -----------------------------------
 # Helm
 # -----------------------------------
 echo "Installing Helm..."
@@ -216,12 +226,16 @@ log_time "MLflow installation"
 echo "Installing Jenkins via Helm..."
 helm repo add jenkins https://charts.jenkins.io
 helm repo update
+sudo microk8s config > microk8s-kubeconfig
+kubectl create secret generic microk8s-kubeconfig \
+    --from-file=config=microk8s-kubeconfig \
+    -n jenkins
 
-microk8s kubectl create namespace jenkins || true
+kubectl create namespace jenkins || true
 helm install jenkins jenkins/jenkins -n jenkins -f config/jenkins/jenkins_settings.yaml
 kubectl wait --namespace jenkins --for=condition=Ready pod --selector=component=jenkins-controller --timeout=600s
 echo "127.0.0.1 jenkins.local" | sudo tee -a /etc/hosts
-
+sudo rm microk8s-kubeconfig
 log_time "Jenkins installation"
 
 echo ""
