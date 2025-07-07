@@ -22,7 +22,7 @@ spec:
       tty: true
       volumeMounts:
         - name: kubeconfig
-          mountPath: /root/.kube/config
+          mountPath: ~/.kube/config
   volumes:
     - name: docker-socket
       hostPath:
