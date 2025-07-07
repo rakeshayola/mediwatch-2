@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  repository: registry.local/mediwatch-rest-api
+  repository: registry.local:32000:/mediwatch-rest-api
   tag: latest
   pullPolicy: IfNotPresent
 
