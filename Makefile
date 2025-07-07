@@ -141,7 +141,7 @@ build-api:
 install-api:
 	@echo "Installing/Upgrading Helm chart..."
 	kubectl create namespace mediwatch || true
-	@echo "Creating persistent volume claim for Mediwatch API...
+	@echo "Creating persistent volume claim for Mediwatch API..."
 	kubectl apply -f ./api/config/pv-api.yaml || true 
 	@echo "Installing/Upgrading Helm chart for Mediwatch API..."
 	@echo "Using image name: $(API_TAG)"
