@@ -60,7 +60,7 @@ spec:
 
                         echo "✅ Building and pushing image with make"
                         sh 'make -e --debug build-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}'
-                        su 'docker images' 
+                        sh 'docker images' 
                     }
                 }
             }
