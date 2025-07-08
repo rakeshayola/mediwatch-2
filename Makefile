@@ -1,6 +1,6 @@
 
 VERSION ?= latest
-LOCAL_REGISTRY = localhost:32000
+LOCAL_REGISTRY ?= localhost:32000
 PYTHON_VERSION := 3.12.9
 PYTHON_BIN := python3.12
 VENV_DIR := .venv
