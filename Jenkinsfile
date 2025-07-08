@@ -35,11 +35,7 @@ spec:
     }
 
     environment {
-        REGISTRY = "localhost:32000"
-        IMAGE_NAME = "my-app"
-        IMAGE_TAG = "${BUILD_NUMBER}"
-        RELEASE_NAME = "my-app"
-        CHART_PATH = "deploy/helm/my-app"
+        REGISTRY = "registry.container-registry.svc.cluster.local:5000"
     }
 
     stages {
@@ -63,7 +59,8 @@ spec:
                         sh 'apk add --no-cache make docker-cli'
 
                         echo "✅ Building and pushing image with make"
-                        sh "make build-api VERSION=${BUILD_NUMBER}"
+                        def output = sh(returnStdout: true, script: 'make build-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}').trim()
+                        echo "Output: '${output}'"
                     }
                 }
             }
@@ -109,7 +106,7 @@ spec:
                 container('kubectl') {
                     script {
                         echo "✅ Deploying with Helm"
-                        sh "make install-api VERSION=${BUILD_NUMBER}"
+                        sh "make install-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}"
                     }
                 }
             }

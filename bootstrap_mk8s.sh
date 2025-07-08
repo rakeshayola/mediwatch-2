@@ -139,6 +139,9 @@ log_time "MicroK8s add-ons setup"
 # instal kubectl
 # -----------------------------------
 echo "Installing kubectl..."
+echo "Setting up kubeconfig for Helm..."
+mkdir -p ~/.kube
+sudo microk8s kubectl config view --raw > ~/.kube/config
 curl -LO "https://dl.k8s.io/release/$(curl -sL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
 sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
 sudo rm kubectl
@@ -152,13 +155,11 @@ echo "Installing Helm..."
 curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 log_time "Helm installation"
 
-# Configure Helm to use MicroK8s context
-echo "Setting up kubeconfig for Helm..."
-sudo microk8s kubectl config view --raw > ~/.kube/config
 
 # -----------------------------------
 # Check if MicroK8s local registry on 32000 is up and ready
 # -----------------------------------
+kubectl apply -f config/registry/ingress.yaml || true
 echo "🔄 Checking if MicroK8s registry is up on port 32000..."
 
 # Wait for the registry pod to become ready
