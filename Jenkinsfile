@@ -59,9 +59,9 @@ spec:
                         sh 'apk add --no-cache make docker-cli'
 
                         echo "✅ Building and pushing image with make"
-                        def output = sh(returnStdout: true, script: 'make build-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}')
-                        echo "Output: '${output}'"
-                    }
+                        sh 'make -e --debug build-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}'
+                        su 'docker images' 
+                     
                 }
             }
         }
