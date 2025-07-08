@@ -113,12 +113,31 @@ spec:
         }
     }
 
-    post {
-        success {
-            echo "✅ Build ${BUILD_NUMBER}: Image pushed and deployed via Helm to MicroK8s successfully."
+post {
+    always {
+        echo "🧹 Cleaning up Docker images to free disk space on the agent..."
+
+        container('make') {  // adjust to your docker-enabled container label
+            script {
+                echo "📊 Disk usage before cleanup:"
+                sh 'df -h'
+
+                echo "🧹 Pruning unused Docker images..."
+                sh 'docker image prune -f'
+
+                echo "📊 Disk usage after cleanup:"
+                sh 'df -h'
+            }
         }
-        failure {
-            echo "❌ Build ${BUILD_NUMBER} failed during build or deployment."
-        }
+
+        cleanWs()
     }
+    success {
+        echo "✅ Build ${BUILD_NUMBER}: Image pushed and deployed via Helm to MicroK8s successfully."
+    }
+    failure {
+        echo "❌ Build ${BUILD_NUMBER} failed during build or deployment. Check logs for details."
+    }
+}
+
 }
