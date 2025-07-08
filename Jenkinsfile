@@ -59,7 +59,7 @@ spec:
                         sh 'apk add --no-cache make docker-cli'
 
                         echo "✅ Building and pushing image with make"
-                        def output = sh(returnStdout: true, script: 'make build-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}').trim()
+                        def output = sh(returnStdout: true, script: 'make build-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}')
                         echo "Output: '${output}'"
                     }
                 }
@@ -106,7 +106,7 @@ spec:
                 container('kubectl') {
                     script {
                         echo "✅ Deploying with Helm"
-                        sh "make install-api VERSION=${BUILD_NUMBER} LOCAL_REGISTRY=${REGISTRY}"
+                        sh "make install-api VERSION=${BUILD_NUMBER}"
                     }
                 }
             }
