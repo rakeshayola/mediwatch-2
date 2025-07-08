@@ -1,13 +1,13 @@
 replicaCount: 1
 
 image:
-  repository: mediwatch-rest-api
+  repository: localhost:32000/mediwatch-rest-api
   tag: latest
   pullPolicy: IfNotPresent
 
 env:
   MODEL_NAME: BestClassifier
-  MODEL_VERSION: 2
+  MODEL_VERSION: 1
 
 service:
   type: NodePort

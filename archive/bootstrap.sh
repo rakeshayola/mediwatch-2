@@ -43,11 +43,6 @@ fi
 if [ "$MODE" == "cleanup" ]; then
     echo "🧹 Cleaning up Minikube, Airflow, MLflow, Docker..."
 
-    # echo "Uninstalling Airflow namespace..."
-    helm uninstall airflow -n airflow  --ignore-not-found 
-    helm uninstall mlflow -n mlflow  --ignore-not-found 
-    helm uninstall jenkins -n jenkins  --ignore-not-found 
-
     echo "Stopping Minikube..."
     minikube stop || true
     minikube delete || true
@@ -111,7 +106,7 @@ sudo rm minikube-linux-amd64
 echo "Starting Minikube with 8GB memory and 4 CPUs..."
 sudo mkdir -p /var/mw
 sudo cp /etc/hosts /etc/hosts_bk
-minikube start --driver=docker --memory=8192 --cpus=4 --mount --mount-string "/var/mw:/var/mw" --force
+minikube start --driver=docker --memory=8192 --cpus=4 --mount --mount-string "/var/mw:/var/mw" --force --insecure-registry="registry.local" 
 
 echo "Enabling ingress..."
 minikube addons enable ingress
@@ -127,6 +122,29 @@ source ~/.config/envman/PATH.env
 echo "Installing Helm..."
 curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 
+# install local registry
+kubectl apply -f config/registry/docker-registry.yaml
+# Wait for the registry pod to be ready
+echo "Waiting for local registry pod to be ready..."
+kubectl wait --namespace registry --for=condition=Ready pod --selector=app=registry --timeout=600s
+
+# Add local registry to Docker daemon
+echo "Configuring Docker to use local registry..."
+cat <<EOF | sudo tee /etc/docker/daemon.json
+{
+  "insecure-registries" : ["localhost:5000"]
+}
+EOF
+
+#install cert manager
+echo "Installing Cert Manager..."
+helm repo add jetstack https://charts.jetstack.io
+helm repo update
+helm install cert-manager jetstack/cert-manager \
+  --namespace cert-manager --create-namespace \
+  --version v1.18.2 \
+  --set installCRDs=true
+
 # Airflow
 echo "Installing Apache Airflow via Helm..."
 kubectl create namespace airflow || true
@@ -136,7 +154,7 @@ kubectl apply -f config/airflow/pv-airflow-dags.yaml
 #make dir sructure
 make copy-file
 #build and install airflow image 
-make all
+make all-airflow
 echo "Waiting for Airflow webserver pod to be ready..."
 kubectl wait --namespace airflow --for=condition=Ready pod --selector=component=webserver --timeout=600s
 echo "$(minikube ip) airflow.local" | sudo tee -a /etc/hosts

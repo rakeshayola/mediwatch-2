@@ -24,10 +24,10 @@ webserver:
 scheduler:
   resources:
     requests:
-      cpu: 500m
+      cpu: "1"
       memory: 2Gi
     limits:
-      cpu: "1"
+      cpu: "2"
       memory: 4Gi
   extraVolumes:
     - name: mlartifacts
@@ -107,7 +107,7 @@ config:
 
 images:
   airflow:
-    repository: my-airflow-mlflow
+    repository: localhost:32000/my-airflow-mlflow
     tag: latest
 
 migrations:
