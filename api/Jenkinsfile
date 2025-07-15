@@ -12,16 +12,11 @@ spec:
   containers:
     - name: kaniko
       image: gcr.io/kaniko-project/executor:latest
-      command:
-        - /busybox/sh
-      args:
-        - -c
-        - "sleep 86400"
       volumeMounts:
         - name: kaniko-secret
           mountPath: /kaniko/.docker
         - name: workspace-volume
-          mountPath: /workspace  # ✅ Mount workspace here
+          mountPath: /workspace  
     - name: kubectl
       image: bitnami/kubectl:latest
       command: ["tail"]
