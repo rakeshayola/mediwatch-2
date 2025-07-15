@@ -98,7 +98,7 @@ spec:
   post {
     always {
       echo "🧹 Clean workspace"
-      cleanWs()
+
     }
     success {
       echo "✅ Build ${BUILD_NUMBER}: Image built and deployed successfully."
