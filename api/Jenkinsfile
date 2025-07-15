@@ -60,10 +60,14 @@ stage('Build and Push with Kaniko') {
   steps {
     container('kaniko') {
       script {
+        echo "WORKSPACE: ${env.WORKSPACE}"
+        sh "ls -la ${env.WORKSPACE}"
+        sh "ls -la ${env.WORKSPACE}/app"
+
         sh """
           /kaniko/executor \
-            --context=${WORKSPACE}/app \
-            --dockerfile=${WORKSPACE}/app/Dockerfile \
+            --dockerfile=${env.WORKSPACE}/app/Dockerfile \
+            --context=${env.WORKSPACE}/app \
             --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
             --insecure \
             --skip-tls-verify
@@ -72,6 +76,7 @@ stage('Build and Push with Kaniko') {
     }
   }
 }
+
 
 
     stage('Install kubectl and Helm') {
@@ -105,7 +110,6 @@ stage('Build and Push with Kaniko') {
 
   post {
     always {
-      deleteDir()
       echo "Cleaning up workspace after build."
     }
     success {
