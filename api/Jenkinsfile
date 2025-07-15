@@ -75,51 +75,51 @@ spec:
       }
     }
 
-  //   stage('Build and Push with Kaniko') {
-  //     steps {
-  //       container('kaniko') {
-  //         script {
-  //           sh """
-  //             /kaniko/executor \
-  //               --dockerfile=/workspace/app/Dockerfile \
-  //               --context=/workspace/app \
-  //               --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
-  //               --insecure \
-  //               --skip-tls-verify
-  //           """
-  //         }
-  //       }
-  //     }
-  //   }
+    // stage('Build and Push with Kaniko') {
+    //   steps {
+    //     container('kaniko') {
+    //       script {
+    //         sh """
+    //           /kaniko/executor \
+    //             --dockerfile=/workspace/app/Dockerfile \
+    //             --context=/workspace/app \
+    //             --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
+    //             --insecure \
+    //             --skip-tls-verify
+    //         """
+    //       }
+    //     }
+    //   }
+    // }
 
-  //   stage('Install kubectl and Helm') {
-  //     steps {
-  //       container('kubectl') {
-  //         script {
-  //           sh '''
-  //             apk add --no-cache curl bash make
-  //             curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl
-  //             chmod +x kubectl && mv kubectl /usr/local/bin/
+    // stage('Install kubectl and Helm') {
+    //   steps {
+    //     container('kubectl') {
+    //       script {
+    //         sh '''
+    //           apk add --no-cache curl bash make
+    //           curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl
+    //           chmod +x kubectl && mv kubectl /usr/local/bin/
 
-  //             curl -s https://get.helm.sh/helm-v3.8.2-linux-amd64.tar.gz -o /tmp/helm.tar.gz
-  //             tar -xzf /tmp/helm.tar.gz -C /tmp
-  //             mv /tmp/linux-amd64/helm /usr/local/bin/
+    //           curl -s https://get.helm.sh/helm-v3.8.2-linux-amd64.tar.gz -o /tmp/helm.tar.gz
+    //           tar -xzf /tmp/helm.tar.gz -C /tmp
+    //           mv /tmp/linux-amd64/helm /usr/local/bin/
 
-  //             helm version && kubectl version --client
-  //           '''
-  //         }
-  //       }
-  //     }
-  //   }
+    //           helm version && kubectl version --client
+    //         '''
+    //       }
+    //     }
+    //   }
+    // }
 
-  //   stage('Deploy with Helm') {
-  //     steps {
-  //       container('kubectl') {
-  //         sh "make install-api VERSION=${IMAGE_TAG} LOCAL_REGISTRY=${REGISTRY}"
-  //       }
-  //     }
-  //   }
-  // }
+    // stage('Deploy with Helm') {
+    //   steps {
+    //     container('kubectl') {
+    //       sh "make install-api VERSION=${IMAGE_TAG} LOCAL_REGISTRY=${REGISTRY}"
+    //     }
+    //   }
+    // }
+  }
 
   post {
     always {
