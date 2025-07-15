@@ -24,7 +24,6 @@ spec:
       volumeMounts:
         - name: kubeconfig
           mountPath: /root/.kube/config
-          subPath: config
           readOnly: true
   volumes:
     - name: kaniko-secret
