@@ -1,9 +1,9 @@
 pipeline {
-  agent {
-    kubernetes {
-      label 'jenkins-kaniko'
-      defaultContainer 'kaniko'
-      yaml """
+agent {
+  kubernetes {
+    label 'jenkins-kaniko'
+    defaultContainer 'kaniko'
+    yaml """
 apiVersion: v1
 kind: Pod
 metadata:
@@ -12,11 +12,16 @@ spec:
   containers:
     - name: kaniko
       image: gcr.io/kaniko-project/executor:latest
+      command:
+        - /busybox/sh
       args:
-        - --no-push  # overridden in build step
+        - -c
+        - "sleep 86400"
       volumeMounts:
         - name: kaniko-secret
           mountPath: /kaniko/.docker
+        - name: workspace-volume
+          mountPath: /workspace  # ✅ Mount workspace here
     - name: kubectl
       image: bitnami/kubectl:latest
       command: ["tail"]
@@ -24,7 +29,7 @@ spec:
       volumeMounts:
         - name: kubeconfig
           mountPath: /root/.kube/config
-          readOnly: true
+          subPath: config
   volumes:
     - name: kaniko-secret
       secret:
@@ -33,9 +38,12 @@ spec:
       hostPath:
         path: /home/ubuntu/.kube/config
         type: File
+    - name: workspace-volume
+      emptyDir: {}
 """
-    }
   }
+}
+
 
   environment {
     REGISTRY = "registry.container-registry.svc.cluster.local:5000"
