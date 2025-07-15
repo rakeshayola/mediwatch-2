@@ -56,22 +56,23 @@ spec:
       }
     }
 
-    stage('Build and Push with Kaniko') {
-      steps {
-        container('kaniko') {
-          script {
-            sh """
-              /kaniko/executor \
-                --context `pwd`/app \
-                --dockerfile `pwd`/app/Dockerfile \
-                --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
-                --insecure \
-                --skip-tls-verify
-            """
-          }
-        }
+stage('Build and Push with Kaniko') {
+  steps {
+    container('kaniko') {
+      script {
+        sh """
+          /kaniko/executor \
+            --context=${WORKSPACE}/app \
+            --dockerfile=${WORKSPACE}/app/Dockerfile \
+            --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
+            --insecure \
+            --skip-tls-verify
+        """
       }
     }
+  }
+}
+
 
     stage('Install kubectl and Helm') {
       steps {
