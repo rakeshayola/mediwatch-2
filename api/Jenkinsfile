@@ -64,14 +64,6 @@ stage('Build and Push with Kaniko') {
         sh "ls -la ${env.WORKSPACE}"
         sh "ls -la ${env.WORKSPACE}/app"
 
-        sh """
-          /kaniko/executor \
-            --dockerfile=${env.WORKSPACE}/app/Dockerfile \
-            --context=${env.WORKSPACE}/app \
-            --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
-            --insecure \
-            --skip-tls-verify
-        """
       }
     }
   }
