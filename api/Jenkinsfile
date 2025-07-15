@@ -62,8 +62,8 @@ spec:
           script {
             sh """
               /kaniko/executor \
-                --context `pwd` \
-                --dockerfile `pwd`/Dockerfile \
+                --context `pwd`/app \
+                --dockerfile `pwd`/app/Dockerfile \
                 --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
                 --insecure \
                 --skip-tls-verify
