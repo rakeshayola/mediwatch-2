@@ -1,0 +1,110 @@
+pipeline {
+  agent {
+    kubernetes {
+      label 'jenkins-kaniko'
+      yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:latest
+      command:
+        - sleep
+      args:
+        - infinity
+      volumeMounts:
+        - name: kaniko-secret
+          mountPath: /kaniko/.docker
+    - name: kubectl
+      image: alpine:3.20
+      command: ['sleep']
+      args: ['infinity']
+      volumeMounts:
+        - name: kubeconfig
+          mountPath: /root/.kube/config
+          subPath: config
+  volumes:
+    - name: kaniko-secret
+      secret:
+        secretName: regcred
+    - name: kubeconfig
+      hostPath:
+        path: /home/ubuntu/.kube/config
+"""
+    }
+  }
+
+  environment {
+    REGISTRY = "registry.container-registry.svc.cluster.local:5000"
+    IMAGE_NAME = "mediwatch-rest-api"
+    IMAGE_TAG = "${BUILD_NUMBER}"
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout([$class: 'GitSCM',
+          branches: [[name: '*/main']],
+          userRemoteConfigs: [[
+            url: 'https://github.com/rakeshayola/mediwatch-2.git',
+            credentialsId: 'github_pat'
+          ]]
+        ])
+      }
+    }
+
+    stage('Build and Push with Kaniko') {
+      steps {
+        container('kaniko') {
+          script {
+            echo "🔧 Running Kaniko build and push"
+            sh """
+              /kaniko/executor \
+                --context `pwd` \
+                --dockerfile `pwd`/Dockerfile \
+                --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
+                --insecure \
+                --skip-tls-verify
+            """
+          }
+        }
+      }
+    }
+
+    stage('Deploy with Helm') {
+      steps {
+        container('kubectl') {
+          script {
+            echo "✅ Installing kubectl and helm"
+            sh '''
+              apk add --no-cache curl make bash
+              curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl
+              chmod +x kubectl && mv kubectl /usr/local/bin/
+
+              curl -s https://get.helm.sh/helm-v3.8.2-linux-amd64.tar.gz -o /tmp/helm.tar.gz
+              tar -xzf /tmp/helm.tar.gz -C /tmp
+              mv /tmp/linux-amd64/helm /usr/local/bin/
+            '''
+
+            echo "🚀 Deploying with Helm"
+            sh "make install-api VERSION=${IMAGE_TAG} LOCAL_REGISTRY=${REGISTRY}"
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      echo "🧹 Clean workspace"
+      cleanWs()
+    }
+    success {
+      echo "✅ Build ${BUILD_NUMBER}: Image built and deployed successfully."
+    }
+    failure {
+      echo "❌ Build failed. Check logs."
+    }
+  }
+}
