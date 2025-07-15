@@ -30,6 +30,12 @@ spec:
         - name: kubeconfig
           mountPath: /root/.kube/config
           readOnly: true
+    - name: debug
+      image: alpine:3.20
+      command: ["sh", "-c", "tail -f /dev/null"]
+      volumeMounts:
+        - name: workspace-volume
+          mountPath: /workspace
   volumes:
     - name: kaniko-secret
       secret:
@@ -64,18 +70,35 @@ spec:
       }
     }
 
-stage('Build and Push with Kaniko') {
+stage('Debug Workspace') {
   steps {
-    container('kaniko') {
+    container('debug') {
       script {
-        echo "WORKSPACE: ${env.WORKSPACE}"
-        sh "ls -la ${env.WORKSPACE}"
-        sh "ls -la ${env.WORKSPACE}/app"
-
+        sh "ls -la /workspace"
+        sh "ls -la /workspace/app"
       }
     }
   }
 }
+
+
+stage('Build and Push with Kaniko') {
+  steps {
+    container('kaniko') {
+      script {
+        sh """
+          /kaniko/executor \
+            --dockerfile=/workspace/app/Dockerfile \
+            --context=/workspace/app \
+            --destination=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
+            --insecure \
+            --skip-tls-verify
+        """
+      }
+    }
+  }
+}
+
 
 
 
