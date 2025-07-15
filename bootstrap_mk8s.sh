@@ -191,6 +191,23 @@ fi
 echo "✅ MicroK8s registry is up and ready."
 
 # -----------------------------------
+# Create a secret for the local registry
+# -----------------------------------
+echo "Creating Kubernetes secret for local registry..."
+microk8s kubectl create secret generic regcred \
+  --from-literal=.dockerconfigjson='{
+    "auths": {
+      "registry.container-registry.svc.cluster.local:5000": {
+        "auth": "",
+        "email": "none"
+      }
+    }
+  }' \
+  --type=kubernetes.io/dockerconfigjson \
+  -n jenkins
+log_time "Local registry secret creation
+
+# -----------------------------------
 # Airflow
 # -----------------------------------
 

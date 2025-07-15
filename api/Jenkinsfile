@@ -2,28 +2,30 @@ pipeline {
   agent {
     kubernetes {
       label 'jenkins-kaniko'
+      defaultContainer 'kaniko'
       yaml """
 apiVersion: v1
 kind: Pod
+metadata:
+  namespace: jenkins
 spec:
   containers:
     - name: kaniko
       image: gcr.io/kaniko-project/executor:latest
-      command:
-        - sleep
       args:
-        - infinity
+        - --no-push  # overridden in build step
       volumeMounts:
         - name: kaniko-secret
           mountPath: /kaniko/.docker
     - name: kubectl
-      image: alpine:3.20
-      command: ['sleep']
-      args: ['infinity']
+      image: bitnami/kubectl:latest
+      command: ["tail"]
+      args: ["-f", "/dev/null"]
       volumeMounts:
         - name: kubeconfig
           mountPath: /root/.kube/config
           subPath: config
+          readOnly: true
   volumes:
     - name: kaniko-secret
       secret:
@@ -31,6 +33,7 @@ spec:
     - name: kubeconfig
       hostPath:
         path: /home/ubuntu/.kube/config
+        type: File
 """
     }
   }
@@ -58,7 +61,6 @@ spec:
       steps {
         container('kaniko') {
           script {
-            echo "🔧 Running Kaniko build and push"
             sh """
               /kaniko/executor \
                 --context `pwd` \
@@ -72,24 +74,30 @@ spec:
       }
     }
 
-    stage('Deploy with Helm') {
+    stage('Install kubectl and Helm') {
       steps {
         container('kubectl') {
           script {
-            echo "✅ Installing kubectl and helm"
             sh '''
-              apk add --no-cache curl make bash
+              apk add --no-cache curl bash make
               curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl
               chmod +x kubectl && mv kubectl /usr/local/bin/
 
               curl -s https://get.helm.sh/helm-v3.8.2-linux-amd64.tar.gz -o /tmp/helm.tar.gz
               tar -xzf /tmp/helm.tar.gz -C /tmp
               mv /tmp/linux-amd64/helm /usr/local/bin/
-            '''
 
-            echo "🚀 Deploying with Helm"
-            sh "make install-api VERSION=${IMAGE_TAG} LOCAL_REGISTRY=${REGISTRY}"
+              helm version && kubectl version --client
+            '''
           }
+        }
+      }
+    }
+
+    stage('Deploy with Helm') {
+      steps {
+        container('kubectl') {
+          sh "make install-api VERSION=${IMAGE_TAG} LOCAL_REGISTRY=${REGISTRY}"
         }
       }
     }
@@ -97,14 +105,14 @@ spec:
 
   post {
     always {
-      echo "🧹 Clean workspace"
-
+      deleteDir()
+      echo "Cleaning up workspace after build."
     }
     success {
-      echo "✅ Build ${BUILD_NUMBER}: Image built and deployed successfully."
+      echo "✅ Build ${BUILD_NUMBER}: Image pushed and deployed to MicroK8s successfully."
     }
     failure {
-      echo "❌ Build failed. Check logs."
+      echo "❌ Build ${BUILD_NUMBER} failed. Check logs for details."
     }
   }
 }
