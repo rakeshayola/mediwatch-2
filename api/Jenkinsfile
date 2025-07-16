@@ -10,6 +10,15 @@ metadata:
   namespace: jenkins
 spec:
   containers:
+      - name: debug
+      image: alpine:3.20
+      command:
+        - sh
+        - -c
+        - "while true; do sleep 86400; done"
+      volumeMounts:
+        - name: workspace-volume
+          mountPath: /workspace
     - name: kaniko
       image: gcr.io/kaniko-project/executor:latest
       volumeMounts:
@@ -25,12 +34,6 @@ spec:
         - name: kubeconfig
           mountPath: /root/.kube/config
           readOnly: true
-    - name: debug
-      image: alpine:3.20
-      command: ["sh", "-c", "tail -f /dev/null"]
-      volumeMounts:
-        - name: workspace-volume
-          mountPath: /workspace
   volumes:
     - name: kaniko-secret
       secret:
