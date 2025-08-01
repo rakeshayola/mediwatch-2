@@ -18,14 +18,14 @@ spec:
         - "while true; do sleep 86400; done"
       volumeMounts:
         - name: workspace-volume
-          mountPath: /workspace
+          mountPath: /home/jenkins/agent
     - name: kaniko
       image: gcr.io/kaniko-project/executor:latest
       volumeMounts:
         - name: kaniko-secret
           mountPath: /kaniko/.docker
         - name: workspace-volume
-          mountPath: /workspace  
+          mountPath: /home/jenkins/agent  
     - name: kubectl
       image: bitnami/kubectl:latest
       command: ["tail"]
@@ -67,12 +67,15 @@ spec:
       }
     }
 
-    stage('Debug Workspace') {
+    stage('Workspace details') {
       steps {
         container('debug') {
           script {
-            sh "ls -la /workspace"
-            sh "ls -la /workspace/app"
+             sh '''
+            set -ex
+            echo "Current workspace contents:"
+            ls -la
+          '''
           }
         }
       }
