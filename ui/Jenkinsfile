@@ -40,7 +40,7 @@ spec:
 
   environment {
     REGISTRY = "registry.container-registry.svc.cluster.local:5000"
-    IMAGE_NAME = "mediwatch-rest-api"
+    IMAGE_NAME = "mediwatch-ui-api"
     IMAGE_TAG = "${BUILD_NUMBER}"
   }
 

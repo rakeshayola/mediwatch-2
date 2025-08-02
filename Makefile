@@ -185,7 +185,7 @@ install-ui:
 	@echo "Installing/Upgrading Helm chart..."
 	kubectl create namespace mediwatch || true
 	@echo "Installing/Upgrading Helm chart for Mediwatch UI..."
-	@echo "Using image name: $(API_TAG)"
+	@echo "Using image name: $(UI_TAG)"
 	helm upgrade --install mediwatchui ./ui/config --namespace mediwatch  -f $(UI_VALUES_FILE) --set image.tag=$(VERSION)
 
 # Clean up
