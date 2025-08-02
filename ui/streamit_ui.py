@@ -7,8 +7,10 @@ import json
 import plotly.express as px 
 
 # ---- API Endpoints ----
-API_URL = "http://mediwatchapi.mediwatch.svc.cluster.local/predict"
-API_GET_HISTORY = "http://mediwatchapi.mediwatch.svc.cluster.local/historic_data"
+BASE_API_URL = "http://mediwatchapi.mediwatch.svc.cluster.local"
+API_URL = f"{BASE_API_URL}/predict"
+API_GET_HISTORY = f"{BASE_API_URL}/historic_data"
+SAVE_API = f"{BASE_API_URL}/save_form"
 
 # ---- Main Title and Tabs ----
 st.set_page_config(layout="wide")
@@ -205,7 +207,6 @@ with st.sidebar:
 
     # Save form data as row in a CSV file
     if st.button("💾 Save Input for Training"):
-        save_api = "http://mediwatchapi.local/save_form"
         features = st.session_state.get("features", None)
         if not features:
             st.warning("❗ No features to save. Please submit the form first.")
@@ -213,7 +214,7 @@ with st.sidebar:
         prediction = st.session_state.get("prediction", None)
         features.update({"admited_value": float(prediction)})  # Add prediction to features
         try:
-            save_response = requests.post(save_api, json=features, timeout=15)
+            save_response = requests.post(SAVE_API, json=features, timeout=15)
             save_result = save_response.json()
             if save_result.get("status") == "success":
                 st.sidebar.success("✅ Data saved to server.")
