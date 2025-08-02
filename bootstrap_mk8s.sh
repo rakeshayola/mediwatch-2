@@ -205,7 +205,7 @@ microk8s kubectl create secret generic regcred \
   }' \
   --type=kubernetes.io/dockerconfigjson \
   -n jenkins
-log_time "Local registry secret creation
+log_time "Local registry secret creation"
 
 # -----------------------------------
 # Airflow
@@ -253,6 +253,7 @@ kubectl create namespace jenkins || true
 helm install jenkins jenkins/jenkins -n jenkins -f config/jenkins/jenkins_settings.yaml
 kubectl wait --namespace jenkins --for=condition=Ready pod --selector=component=jenkins-controller --timeout=600s
 echo "127.0.0.1 jenkins.local" | sudo tee -a /etc/hosts
+kubectl apply -f config/jenkins/jenkins_service.yaml
 sudo rm microk8s-kubeconfig
 log_time "Jenkins installation"
 
