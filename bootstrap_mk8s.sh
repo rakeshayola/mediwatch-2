@@ -190,22 +190,6 @@ fi
 
 echo "✅ MicroK8s registry is up and ready."
 
-# -----------------------------------
-# Create a secret for the local registry
-# -----------------------------------
-echo "Creating Kubernetes secret for local registry..."
-microk8s kubectl create secret generic regcred \
-  --from-literal=.dockerconfigjson='{
-    "auths": {
-      "registry.container-registry.svc.cluster.local:5000": {
-        "auth": "",
-        "email": "none"
-      }
-    }
-  }' \
-  --type=kubernetes.io/dockerconfigjson \
-  -n jenkins
-log_time "Local registry secret creation"
 
 # -----------------------------------
 # Airflow
@@ -231,7 +215,7 @@ log_time "Airflow installation"
 # -----------------------------------
 echo "Installing MLflow via Helm..."
 kubectl create namespace mlflow || true
-ubectl apply -f config/mlflow/pv-mlflow.yaml 
+kubectl apply -f config/mlflow/pv-mlflow.yaml 
 helm install mlflow -n mlflow config/mlflow/
 kubectl wait --namespace mlflow --for=condition=Ready pod --selector=app=mlflow --timeout=600s
 echo "127.0.0.1 mlflow.local" | sudo tee -a /etc/hosts
@@ -244,6 +228,7 @@ log_time "MLflow installation"
 echo "Installing Jenkins via Helm..."
 helm repo add jenkins https://charts.jenkins.io
 helm repo update
+kubectl create namespace jenkins || true
 sudo microk8s config > microk8s-kubeconfig
 kubectl create secret generic microk8s-kubeconfig \
     --from-file=config=microk8s-kubeconfig \
@@ -256,6 +241,23 @@ echo "127.0.0.1 jenkins.local" | sudo tee -a /etc/hosts
 kubectl apply -f config/jenkins/jenkins_service.yaml
 sudo rm microk8s-kubeconfig
 log_time "Jenkins installation"
+
+# -----------------------------------
+# Create a secret for the local registry
+# -----------------------------------
+echo "Creating Kubernetes secret for local registry..."
+microk8s kubectl create secret generic regcred \
+  --from-literal=.dockerconfigjson='{
+    "auths": {
+      "registry.container-registry.svc.cluster.local:5000": {
+        "auth": "",
+        "email": "none"
+      }
+    }
+  }' \
+  --type=kubernetes.io/dockerconfigjson \
+  -n jenkins
+log_time "Local registry secret creation"
 
 echo ""
 echo "✅ Installation complete!"
