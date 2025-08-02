@@ -87,11 +87,11 @@ spec:
           echo "ROOT=\$ROOT"
         
           ls -la "\$ROOT"
-          ls -la "\$ROOT/api"
-          test -f "\$ROOT/api/Dockerfile"
+          ls -la "\$ROOT/ui"
+          test -f "\$ROOT/ui/Dockerfile"
         
           /kaniko/executor \
-            --dockerfile="\$ROOT/api/Dockerfile" \
+            --dockerfile="\$ROOT/ui/Dockerfile" \
             --context="dir://\$ROOT" \
             --destination="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" \
             --insecure \
