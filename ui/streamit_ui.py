@@ -6,8 +6,9 @@ from evidently.presets import DataDriftPreset
 import json
 import plotly.express as px 
 
-API_URL = "http://mediwatchapi.local/predict"
-API_GET_HISTORY = "http://mediwatchapi.local/historic_data"
+# ---- API Endpoints ----
+API_URL = "http://mediwatchapi.mediwatch.svc.cluster.local/predict"
+API_GET_HISTORY = "http://mediwatchapi.mediwatch.svc.cluster.local/historic_data"
 
 # ---- Main Title and Tabs ----
 st.set_page_config(layout="wide")
