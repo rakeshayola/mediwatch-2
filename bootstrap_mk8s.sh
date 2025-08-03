@@ -236,7 +236,7 @@ kubectl create secret generic microk8s-kubeconfig \
 
 kubectl create namespace jenkins || true
 helm install jenkins jenkins/jenkins -n jenkins -f config/jenkins/jenkins_settings.yaml
-kubectl wait --namespace jenkins --for=condition=Ready pod --selector=component=jenkins-controller --timeout=600s
+kubectl wait --namespace jenkins --for=condition=Ready pod --selector=app.kubernetes.io/component=jenkins-controller --timeout=600s
 echo "127.0.0.1 jenkins.local" | sudo tee -a /etc/hosts
 kubectl apply -f config/jenkins/jenkins_service.yaml
 sudo rm microk8s-kubeconfig
