@@ -1,3 +1,5 @@
+#Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+
 """
 FastAPI MLflow Model Serving API
 --------------------------------

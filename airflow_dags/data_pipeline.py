@@ -1,3 +1,27 @@
+#copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+Airflow DAG for orchestrating a monthly data pipeline.
+This DAG performs the following steps:
+1. Downloads required data for machine learning.
+2. Cleans up the downloaded data.
+3. Prepares the cleaned data for model training (e.g., hot encoding).
+Tasks:
+- download_data: Downloads raw data using a Python script.
+- clean_up_data: Cleans and preprocesses the downloaded data.
+- model_ready_model: Prepares the cleaned data for model consumption.
+Configuration:
+- Loads pipeline configuration using `ConfigLoader`.
+- Uses custom utility functions for running scripts and logging.
+Schedule:
+- Runs monthly, starting from January 1, 2025.
+- Retries once on failure.
+- Does not perform catchup runs.
+Tags:
+- data_pipeline
+- download_data
+- clean_data
+"""
+
 from airflow import DAG
 from airflow.operators.python_operator import PythonOperator
 from airflow.providers.papermill.operators.papermill import PapermillOperator

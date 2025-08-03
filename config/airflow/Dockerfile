@@ -1,3 +1,7 @@
+#copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+# Dockerfile for Mediwatch Airflow Configuration
+# This Dockerfile sets up the Airflow environment with necessary configurations and dependencies
+# It is based on the official Apache Airflow image and installs additional packages required for the project
 FROM apache/airflow:2.10.5
 
 # Switch to root to copy files

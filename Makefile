@@ -1,4 +1,15 @@
 
+#Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+# Makefile for Mediwatch project
+# This Makefile provides targets for setting up a Python virtual environment,
+# copying files to deployment directories, building and deploying Airflow, Mediwatch API, and
+# Mediwatch UI using Docker and Helm, and managing Jenkins backups and restores.
+# It also includes targets for cleaning up the environment and managing dependencies.
+# This Makefile is designed to be used in a Linux environment with Docker, Helm, and Kubernetes.
+# It assumes that the user has the necessary permissions to run Docker and Helm commands.
+# The Makefile is structured to allow for easy customization of variables such as image names, versions, and deployment directories.
+# It also includes targets for managing Python dependencies and virtual environments.
+
 VERSION ?= latest
 LOCAL_REGISTRY ?= localhost:32000
 PYTHON_VERSION := 3.12.9
@@ -268,3 +279,32 @@ jenkins-restore:
 jenkins-admin:
 	@echo "Get Jenkins admin password..."
 	kubectl exec --namespace jenkins -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/additional/chart-admin-password && echo
+
+
+.PHONY: help
+help:
+	@echo "Available targets:"
+	@echo "  psetup           Set up Python virtual environment"
+	@echo "  pactivate        Show activation command for Python venv"
+	@echo "  pclean           Remove Python virtual environment"
+	@echo "  copy-file        Copy files to deployment directory"
+	@echo "  create-dir       Create deployment directories"
+	@echo "  dev-copy-file    Copy files to development directory"
+	@echo "  dev-create-dir   Create development directories"
+	@echo "  check-local-registry  Check if local Docker registry is running"
+	@echo "  build-airflow    Build Airflow Docker image"
+	@echo "  install-airflow  Install/Upgrade Airflow Helm chart"
+	@echo "  rmi-airflow      Remove Airflow Docker image"
+	@echo "  uninstall-airflow Uninstall Airflow and remove PVCs"
+	@echo "  build-api        Build Mediwatch API Docker image"
+	@echo "  install-api      Install/Upgrade Mediwatch API Helm chart"
+	@echo "  rmi-api          Remove Mediwatch API Docker image"
+	@echo "  uninstall-api    Uninstall Mediwatch API and remove PVC"
+	@echo "  build-ui         Build Mediwatch UI Docker image"
+	@echo "  install-ui       Install/Upgrade Mediwatch UI Helm chart"
+	@echo "  rmi-ui           Remove Mediwatch UI Docker image"
+	@echo "  uninstall-ui     Uninstall Mediwatch UI"
+	@echo "  jenkins-backup   Backup Jenkins credentials and configs"
+	@echo "  jenkins-restore  Restore Jenkins credentials and configs"
+	@echo "  jenkins-admin    Get Jenkins admin password"
+	@echo "  help             Show this help message"

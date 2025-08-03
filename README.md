@@ -174,4 +174,231 @@ Scripts in `airflow_dags/scripts`:
 - `bootstrap.sh` provisi
 
 
-https://github.com/rakeshayola/mediwatch-2.git
+
+# Model Prediction API – Endpoint Documentation
+
+## Overview
+This API serves a machine learning model stored in the **MLflow Model Registry** using **FastAPI**.  
+It supports:
+- Making predictions
+- Switching model versions
+- Listing available versions
+- Managing and retrieving historical input data
+- Checking API health and configuration
+
+---
+
+## Endpoints & HTTP Methods
+
+### 1. `GET /` – Root
+**Purpose:**  
+Returns a welcome message and a hint to use `/predict`.
+
+**Example Response:**
+```json
+{
+  "message": "Welcome to the model prediction API. Use /predict to make predictions."
+}
+```
+
+---
+
+### 2. `GET /health` – Health Check
+**Purpose:**  
+Checks if the API is running and the model is loaded.
+
+**Example Response:**
+```json
+{
+  "status": "ok",
+  "model_loaded": true
+}
+```
+
+---
+
+### 3. `GET /config` – Get Configuration
+**Purpose:**  
+Returns the loaded configuration parameters for the API.
+
+---
+
+### 4. `GET /model_info` – Model Metadata
+**Purpose:**  
+Returns the current model’s name, version, and load status.
+
+**Example Response:**
+```json
+{
+  "model_name": "patient_readmission_model",
+  "model_version": "1",
+  "model_loaded": true
+}
+```
+
+---
+
+### 5. `GET /model_versions` – List Available Versions
+**Purpose:**  
+Retrieves all available model versions from the MLflow Model Registry.
+
+**Example Response:**
+```json
+{
+  "model_name": "patient_readmission_model",
+  "available_versions": ["1", "2", "3"]
+}
+```
+
+---
+
+### 6. `POST /set_model_version` – Switch Model Version
+**Purpose:**  
+Loads and activates a different model version without restarting the API.
+
+**Query Parameter:**
+- `version` (string, required) – Model version to load.
+
+**Example Request:**
+```
+POST /set_model_version?version=2
+```
+
+**Example Response:**
+```json
+{
+  "status": "success",
+  "active_version": "2"
+}
+```
+
+---
+
+### 7. `POST /predict` – Make Prediction
+**Purpose:**  
+Accepts patient data and returns a prediction along with a human-readable summary.
+
+**Request Body (JSON Example):**
+```json
+{
+  "time_in_hospital": 5,
+  "number_outpatient": 2,
+  "number_emergency": 0,
+  "number_inpatient": 1,
+  "race_AfricanAmerican": false,
+  "race_Asian": false,
+  "race_Caucasian": true,
+  "race_Hispanic": false,
+  "race_Other": false,
+  "gender_Female": true,
+  "gender_Male": false,
+  "age_50_60": true,
+  "age_60_70": false,
+  "change_Ch": true,
+  "change_No": false,
+  "diabetesMed_No": true,
+  "diabetesMed_Yes": false,
+  "diag_circulatory": 1.0,
+  "diag_respiratory": 0.0,
+  "diag_digestive": 0.0,
+  "diag_diabetes": 0.0,
+  "diag_injury": 0.0,
+  "diag_musculoskeletal": 0.0,
+  "diag_genitourinary": 0.0,
+  "diag_neoplasms": 0.0,
+  "diag_other": 0.0
+}
+```
+
+**Example Response:**
+```json
+{
+  "prediction": [0.0],
+  "summary": ["No readmission"]
+}
+```
+
+---
+
+### 8. `POST /save_form` – Save Raw Form Data
+**Purpose:**  
+Stores raw user-provided form data into the historical CSV file.
+
+**Request Body:**  
+Any JSON object containing user input data.
+
+**Example Response:**
+```json
+{
+  "status": "success",
+  "message": "Data saved successfully"
+}
+```
+
+---
+
+### 9. `GET /historic_data` – Retrieve Historical Records
+**Purpose:**  
+Returns saved user input history.
+
+**Query Parameter (optional):**
+- `n` (integer) – Number of most recent records to return.
+
+**Example Request:**
+```
+GET /historic_data?n=10
+```
+
+**Example Response:**
+```json
+{
+  "status": "success",
+  "total_records": 100,
+  "returned_records": 10,
+  "data": [...]
+}
+```
+
+---
+
+### 10. `DELETE /clear_history` – Delete Historical Records
+**Purpose:**  
+Deletes stored history.
+
+**Query Parameter (optional):**
+- `n` (integer) – Number of most recent records to delete. If omitted, deletes all.
+
+**Example Request:**
+```
+DELETE /clear_history?n=5
+```
+
+**Example Response:**
+```json
+{
+  "status": "success",
+  "message": "Last 5 records cleared."
+}
+```
+
+---
+
+## HTTP Method Summary Table
+
+| Method  | Endpoint            | Purpose                                      |
+|---------|---------------------|----------------------------------------------|
+| `GET`   | `/`                 | Welcome message                              |
+| `GET`   | `/health`           | Check API & model health                     |
+| `GET`   | `/config`           | Get current configuration                    |
+| `GET`   | `/model_info`       | Get current model metadata                   |
+| `GET`   | `/model_versions`   | List available model versions                |
+| `POST`  | `/set_model_version`| Switch to a different model version          |
+| `POST`  | `/predict`          | Make a prediction with the active model      |
+| `POST`  | `/save_form`        | Save raw form data to historical storage     |
+| `GET`   | `/historic_data`    | Retrieve saved historical data               |
+| `DELETE`| `/clear_history`    | Delete all or recent historical records      |
+
+
+---
+**Author:** Rakesh Ayolasomyajul  
+**© 2025 Rakesh Ayolasomyajul. All rights reserved.**

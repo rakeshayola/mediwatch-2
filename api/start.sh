@@ -1,3 +1,3 @@
 #!/bin/bash
-export MODEL_NAME=BestClassifier MODEL_VERSION=2
+export MODEL_NAME=BestClassifier MODEL_VERSION=1
 uvicorn app:app --reload

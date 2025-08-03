@@ -1,3 +1,27 @@
+#Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+This script evaluates machine learning models for classification using scikit-learn and XGBoost, with experiment tracking and logging via MLflow.
+Main Steps:
+- Loads configuration and dataset, checks for missing or invalid values.
+- Merges additional user inference data if available.
+- Preprocesses features and target, ensuring numeric types and valid column names.
+- Splits data into training and test sets, binarizes target for multi-class ROC AUC.
+- Defines model configurations for RandomForest and XGBoost with hyperparameter grids.
+- Trains models using GridSearchCV, evaluates performance (ROC AUC), and logs results to MLflow.
+- Logs model artifacts, signatures, and evaluation metrics for reproducibility and further analysis.
+Functions:
+    merge_user_inference_data(base_X, base_y, data_path, file_name, logger):
+        Loads and merges user inference data into base training data, handling missing files and invalid formats.
+Requirements:
+- Data files specified in configuration must exist and be clean of invalid values ('?').
+- User inference data (if present) must contain 'admited_value' column and valid numeric features.
+- MLflow tracking server must be accessible via URLs provided in configuration.
+Raises:
+- ValueError: If invalid data is detected (e.g., columns with '?', missing target column, non-numeric features).
+Logging:
+- Uses a custom logger for status updates, warnings, and errors throughout the workflow.
+"""
+
 import os
 import mlflow
 import mlflow.sklearn

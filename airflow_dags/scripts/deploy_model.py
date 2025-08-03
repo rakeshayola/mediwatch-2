@@ -1,3 +1,30 @@
+#Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+Script to deploy the best trained model from an MLflow experiment.
+
+This script performs the following steps:
+1. Initializes logging and loads configuration settings.
+2. Sets the MLflow tracking URI using validated URLs.
+3. Retrieves the 'mediwatch_model_evaluation' experiment from MLflow.
+4. Searches for finished runs and selects the best run based on ROC AUC metric.
+5. Loads the best model using the appropriate flavor (scikit-learn or XGBoost).
+6. Saves the loaded model locally using joblib.
+7. Optionally registers the best model in MLflow Model Registry.
+
+Raises:
+    ValueError: If the experiment is not found or the model flavor is unsupported.
+
+Dependencies:
+    - mlflow
+    - joblib
+    - common.config_loader.ConfigLoader
+    - common.utils.init_logger
+    - common.utils.get_valid_mlflow_urls
+"""
+
+
+
+
 import mlflow
 import mlflow.sklearn
 import mlflow.xgboost

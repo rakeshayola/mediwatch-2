@@ -1,3 +1,10 @@
+//Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+// Jenkinsfile for building and deploying the Mediwatch UI using Kaniko and Helm
+// This pipeline uses a Kubernetes agent with Kaniko for building Docker images and Helm for deployment
+// It checks out the code from GitHub, builds the Docker image, pushes it to a
+// container registry, and deploys the application to a Kubernetes cluster using Helm charts.  
+// The pipeline is designed to run in a Kubernetes environment with a Jenkins agent configured for Kaniko and kubectl.
+
 pipeline {
   agent {
     kubernetes {

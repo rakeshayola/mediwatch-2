@@ -1,4 +1,32 @@
-# download the dataset
+#Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+Script for cleaning and preprocessing healthcare data for model training.
+
+This script performs the following steps:
+1. Initializes logging and configuration.
+2. Loads raw data from a specified CSV file.
+3. Logs basic information about the dataset, including shape, value counts, nulls, NaNs, and descriptive statistics.
+4. Selects a subset of columns relevant for modeling.
+5. Logs unique counts and values for selected columns (excluding diagnosis columns).
+6. Saves the cleaned dataset to a specified output file.
+
+Dependencies:
+  - pandas
+  - logging
+  - os
+  - common.utils (init_logger)
+  - common.config_loader (ConfigLoader)
+
+Configuration:
+  - Expects configuration to provide data paths and filenames.
+
+Output:
+  - Cleaned CSV file containing only the required columns for model fitting.
+"""
+
+
+
+
 import os
 import gdown
 import zipfile

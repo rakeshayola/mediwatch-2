@@ -1,3 +1,4 @@
+#Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
 FROM python:3.12-slim
 
 # Create folder with full permissions

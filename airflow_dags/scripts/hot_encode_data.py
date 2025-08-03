@@ -1,4 +1,28 @@
-# download the dataset
+#Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+This script performs data ingestion, diagnosis code mapping, categorical encoding, and data cleaning for medical records.
+Main Steps:
+1. Loads configuration and reads cleaned data from CSV.
+2. Maps primary diagnosis codes ('diag_1', 'diag_2', 'diag_3') to diagnosis groups using ICD-9 code ranges.
+3. Encodes diagnosis group proportions per row as normalized counts.
+4. Applies one-hot encoding to categorical columns: 'race', 'gender', 'age', 'change', 'diabetesMed'.
+5. Maps 'readmitted' values to numerical admission status.
+6. Drops unnecessary columns for model evaluation.
+7. Saves the final cleaned dataset to CSV and removes intermediate files.
+Dependencies:
+- pandas
+- numpy
+- category_encoders
+- logging
+- common.utils (for logger)
+- common.config_loader (for configuration)
+Configuration:
+- Expects configuration object with 'data_path', 'clean_data_file', and 'final_data_file'.
+Output:
+- Final cleaned CSV file ready for modeling.
+"""
+
+
 import os
 import gdown
 import zipfile

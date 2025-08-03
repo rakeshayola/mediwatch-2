@@ -1,7 +1,28 @@
+# Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+Module for loading and managing application configuration from YAML files.
+Classes:
+    SimpleConfig: Dataclass representing configuration parameters.
+    ConfigLoader: Loads configuration based on environment and allows overrides.
+Functions:
+    load_yaml_config(env: str = 'prd', path: str = '/opt/airflow/dags/') -> dict:
+        Loads YAML configuration file for the specified environment.
+Usage:
+    - Use ConfigLoader to load and access configuration as a SimpleConfig object.
+    - Override configuration values using the override method.
+Raises:
+    FileNotFoundError: If the specified configuration file does not exist.
+"""
+
+
+
 import os
 import yaml
 from dataclasses import dataclass
 
+# ----------------------------
+# Configuration Classes
+# ----------------------------
 @dataclass
 class SimpleConfig:
     data_path: str
@@ -16,7 +37,7 @@ class SimpleConfig:
     model_name: str
     user_input_file: str
     
-
+# Load YAML configuration file for the specified environment
 def load_yaml_config(env: str = 'prd', path:str = '/opt/airflow/dags/') -> dict:
     path = f"{path}config/config.{env}.yaml"
     if not os.path.exists(path):
@@ -24,6 +45,7 @@ def load_yaml_config(env: str = 'prd', path:str = '/opt/airflow/dags/') -> dict:
     with open(path, "r") as f:
         return yaml.safe_load(f)
 
+# ConfigLoader class to manage configuration loading and overrides
 class ConfigLoader:
     def __init__(self, env_var: str = "APP_ENV", default_env: str = "prd"):
         self.env = os.getenv(env_var, default_env)
