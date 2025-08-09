@@ -1,4 +1,6 @@
 # Mediwatch
+Mediwatch is an MLOps-driven pipeline for patient readmission prediction, integrating **Apache Airflow**, **MLflow**, **FastAPI**, **Evidently AI**, **Kubernetes**, and **Jenkins** for automated orchestration, model lifecycle management, and deployment.
+
 
 ## Table of Contents
 
@@ -12,7 +14,10 @@
   - [Columns Considered for EDA](#columns-considered-for-eda)
 - [Diagnosis Group Mapping](#diagnosis-group-mapping)
 - [Project Overview](#project-overview)
-  - [Key Features](#key-features)
+  - [Architecture](#system-architecture)
+  - [Key Features](#features)
+  - [UI](#ui-demo)
+- [User Guide](#user-guide)  
 - [Data Pipelines (Airflow DAGs)](#data-pipelines-airflow-dags)
 - [Model Training & Evaluation](#model-training--evaluation)
 - [API & User Interface](#api--user-interface)
@@ -117,28 +122,87 @@ This project evaluates your understanding of the **complete ML lifecycle**, incl
 | Neoplasms        | 140–239            | 2,536  | 3.6%  | Neoplasms and cancers                            |
 | Other            | Multiple ranges    | ~12%   | -     | Skin, mental, infectious, blood, pregnancy, etc.|
 
----
 
 ## Project Overview
 
 This repository implements a complete **MLOps workflow** for predicting hospital readmission risk in diabetic patients.
 
-### Key Features
+---
 
-- Focus on **HbA1c testing**, **medication changes**, and **readmission rates**
-- Structured dataset (~100k records × 50 features)
-- Extensive **EDA and preprocessing** included
+### 📌 System Architecture
+
+![Mediwatch Architecture](docs/images/mediwatch_architecture.png)
 
 ---
+
+### 🚀 Features
+
+- **Data Pipeline**  
+  - Automated data download & cleanup via Airflow  
+  - Drift detection with Evidently AI  
+
+- **Model Pipeline**  
+  - Model training & evaluation with MLflow tracking  
+  - Best model registration & deployment  
+  - Continuous monitoring for drift  
+
+- **Deployment**  
+  - REST API with FastAPI for model serving  
+  - CI/CD with Jenkins & Kubernetes  
+  - Integration with Streamlit UI  
+
+---
+
+### ⚙️ Prerequisites
+
+- Python 3.9+
+- Docker
+- Kubernetes (MicroK8s or Minikube)
+- Helm
+- MLflow
+- Airflow
+- Jenkins
+
+---
+
+### 🛠️ Setup Instructions
+
+1. **Clone Repository**
+   ```bash
+   git clone https://github.com/yourusername/mediwatch.git
+   cd mediwatch
+
+2. **Bootstrap & Installation**
+    The installer script **`bootstrap_mk8s.sh`** sets up everything end-to-end.
+    ```bash
+    ./bootstrap_mk8s.sh install
+
+2. **Jenkins**
+   Install jenkins configuration to build the backend and UI      
+
+    ``` bash
+    make jenkins-restore  
+
+ Login in to Jenkins and run the build jobs to install UI and backend api.
+
+  ***user: admin***  
+  ***password: ADmin$123***
+
+ ![Jenkins pipeline](docs/images/jenkins.png)
+    
+
+---
+## User Guide
+Technical guide to project [User Guide](docs/USER_GUIDE.md)   
 
 ## Data Pipelines (Airflow DAGs)
 
 1. **Data Pipeline**: Downloads, cleans, and processes the dataset.
 2. **Model Evaluation Pipeline**: Trains models (Random Forest, XGBoost) and logs experiments to MLflow.
 3. **Model Deployment Pipeline**: Registers and pushes the best model to production via MLflow.
+4. **Utilities in `airflow_dags/common`** handle configuration loading and logging.
 
-Utilities in `airflow_dags/common` handle configuration loading and logging.
-
+![Airflow](docs/images/airflow.png)
 ---
 
 ## Model Training & Evaluation
@@ -147,6 +211,8 @@ Scripts in `airflow_dags/scripts`:
 
 - `evaluate_model.py`: Trains models and logs metrics (e.g., ROC AUC) using MLflow.
 - `deploy_model.py`: Fetches the best model from MLflow and registers it as `BestClassifier`.
+![Train](docs/images/mlflow-1.png)
+![Evaluvate](docs/images/mlflow-2.png)
 
 ---
 
@@ -156,10 +222,24 @@ Scripts in `airflow_dags/scripts`:
   - Loads models by name/version from MLflow.
   - Returns predictions (`<30`, `>30`, `No` readmission).
 
+![API](docs/images/fastapi.png)
+
 - **Streamlit UI**:
   - Collects user inputs.
   - Displays prediction outcomes.
   - Performs drift detection using **Evidently**.
+
+  **URL for UI**: http://mediwatchui.local
+
+![Mediwatch Pipeline Demo](docs/images/ui.gif)
+
+- Collects patient details (hospital stay, visits, diagnosis, race, gender, age, medication status).​
+- Sends input data to a prediction API and displays the predicted class, summary, and confidence.​
+- Allows saving input data and prediction to the server for future model training.
+- Compares the latest patient input with historical data using Evidently's DataDriftPreset.​
+- Displays a sortable drift table and a color-coded bar chart of feature drift scores.​
+- Provides an option to download the drift report as CSV.
+
 
 ---
 
@@ -170,9 +250,6 @@ Scripts in `airflow_dags/scripts`:
   - MLflow
   - Jenkins
   - Streamlit
-
-- `bootstrap.sh` provisi
-
 
 
 # Model Prediction API – Endpoint Documentation
