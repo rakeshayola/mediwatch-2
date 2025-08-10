@@ -198,6 +198,19 @@ This repository implements a complete **MLOps workflow** for predicting hospital
     
 
 ---
+
+## 📚 Documentation
+
+For comprehensive documentation and navigation help, see the [Documentation Index](docs/DOCUMENTATION_INDEX.md).
+
+**Quick Links:**
+- **[User Guide](docs/USER_GUIDE.md)** - Complete technical guide
+- **[API Documentation](api/README.md)** - FastAPI service details
+- **[Pipeline Documentation](airflow_dags/README.md)** - Airflow DAGs and scripts
+- **[UI Documentation](ui/README.md)** - Streamlit interface guide
+- **[Infrastructure Guide](config/README.md)** - Kubernetes and deployment
+- **[Contributing Guide](CONTRIBUTING.md)** - Development workflow
+
 ## User Guide
 Technical guide to project [User Guide](docs/USER_GUIDE.md)   
 
