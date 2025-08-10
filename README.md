@@ -2,6 +2,7 @@
 Mediwatch is an MLOps-driven pipeline for patient readmission prediction, integrating **Apache Airflow**, **MLflow**, **FastAPI**, **Evidently AI**, **Kubernetes**, and **Jenkins** for automated orchestration, model lifecycle management, and deployment.
 
 
+
 ## Table of Contents
 
 - [Business Problem](#business-problem)
@@ -14,14 +15,19 @@ Mediwatch is an MLOps-driven pipeline for patient readmission prediction, integr
   - [Columns Considered for EDA](#columns-considered-for-eda)
 - [Diagnosis Group Mapping](#diagnosis-group-mapping)
 - [Project Overview](#project-overview)
-  - [Architecture](#system-architecture)
-  - [Key Features](#features)
-  - [UI](#ui-demo)
-- [User Guide](#user-guide)  
+  - [System Architecture](#system-architecture)
+  - [Features](#features)
+  - [Prerequisites](#prerequisites)
+  - [Setup Instructions](#setup-instructions)
+- [User Guide](#user-guide)
 - [Data Pipelines (Airflow DAGs)](#data-pipelines-airflow-dags)
 - [Model Training & Evaluation](#model-training--evaluation)
 - [API & User Interface](#api--user-interface)
 - [Deployment Infrastructure](#deployment-infrastructure)
+- [Model Prediction API – Endpoint Documentation](#model-prediction-api--endpoint-documentation)
+  - [Overview](#overview)
+  - [Endpoints & HTTP Methods](#endpoints--http-methods)
+  - [HTTP Method Summary Table](#http-method-summary-table)
 - [License](#license)
 
 ---
