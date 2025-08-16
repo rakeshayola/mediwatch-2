@@ -19,7 +19,7 @@ Mediwatch is an MLOps-driven pipeline for patient readmission prediction, integr
   - [Features](#features)
   - [Prerequisites](#prerequisites)
   - [Setup Instructions](#setup-instructions)
-- [User Guide](#user-guide)
+- [Developer Guide](#developer-guide)
 - [Data Pipelines (Airflow DAGs)](#data-pipelines-airflow-dags)
 - [Model Training & Evaluation](#model-training--evaluation)
 - [API & User Interface](#api--user-interface)
@@ -97,14 +97,6 @@ This project evaluates your understanding of the **complete ML lifecycle**, incl
 - `diag_1`, `diag_2`, `diag_3`: Diagnoses
 - `A1Cresult`: HbA1c measurement
 
----
-
-### Null Columns
-
-- `max_glu_serum`: 94.7%
-- `A1Cresult`: 83.3%
-
----
 
 ### Columns Considered for EDA
 
@@ -135,13 +127,13 @@ This repository implements a complete **MLOps workflow** for predicting hospital
 
 ---
 
-### 📌 System Architecture
+### System Architecture
 
 ![Mediwatch Architecture](docs/images/mediwatch_architecture.png)
 
 ---
 
-### 🚀 Features
+### Features
 
 - **Data Pipeline**  
   - Automated data download & cleanup via Airflow  
@@ -159,7 +151,7 @@ This repository implements a complete **MLOps workflow** for predicting hospital
 
 ---
 
-### ⚙️ Prerequisites
+### Prerequisites
 
 - Python 3.9+
 - Docker
@@ -171,7 +163,7 @@ This repository implements a complete **MLOps workflow** for predicting hospital
 
 ---
 
-### 🛠️ Setup Instructions
+### Setup Instructions
 
 1. **Clone Repository**
    ```bash
@@ -195,11 +187,16 @@ This repository implements a complete **MLOps workflow** for predicting hospital
   ***password: ADmin$123***
 
  ![Jenkins pipeline](docs/images/jenkins.png)
-    
 
+3. **Application Access**
+Login in to UI to get pridiction for patent data.
+
+**URL for UI**: http://mediwatchui.local
+
+![Mediwatch Pipeline Demo](docs/images/ui.gif)
 ---
 
-## 📚 Documentation
+## Documentation
 
 For comprehensive documentation and navigation help, see the [Documentation Index](docs/DOCUMENTATION_INDEX.md).
 
@@ -211,8 +208,10 @@ For comprehensive documentation and navigation help, see the [Documentation Inde
 - **[Infrastructure Guide](config/README.md)** - Kubernetes and deployment
 - **[Contributing Guide](CONTRIBUTING.md)** - Development workflow
 
-## User Guide
-Technical guide to project [User Guide](docs/USER_GUIDE.md)   
+
+## Developer Guide
+Technical guide to project [Developer Guide](docs/USER_GUIDE.md)   
+
 
 ## Data Pipelines (Airflow DAGs)
 
