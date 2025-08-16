@@ -9,10 +9,8 @@ Mediwatch is an MLOps-driven pipeline for patient readmission prediction, integr
 - [Technical Problem](#technical-problem)
 - [Objective](#objective)
 - [ML Lifecycle Evaluation](#ml-lifecycle-evaluation)
-- [Dataset Summary](#dataset-summary)
-  - [Selected Fields](#selected-fields)
-  - [Null Columns](#null-columns)
-  - [Columns Considered for EDA](#columns-considered-for-eda)
+- [Selected Fields](#selected-fields)
+- [Columns Considered for EDA](#columns-considered-for-eda)
 - [Diagnosis Group Mapping](#diagnosis-group-mapping)
 - [Project Overview](#project-overview)
   - [System Architecture](#system-architecture)
@@ -82,10 +80,6 @@ This project evaluates your understanding of the **complete ML lifecycle**, incl
 - Applying MLOps best practices
 
 ---
-
-## Dataset Summary
-
-- **Shape**: 101,766 rows × 50 columns
 
 ### Selected Fields
 
