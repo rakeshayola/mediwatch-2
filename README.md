@@ -177,7 +177,7 @@ This repository implements a complete **MLOps workflow** for predicting hospital
 
  Login in to Jenkins and run the build jobs to install UI and backend api.
 
-  ***user: admin***  
+  ***user: mediadmin***  
   ***password: ADmin$123***
 
  ![Jenkins pipeline](docs/images/jenkins.png)
