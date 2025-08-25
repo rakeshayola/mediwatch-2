@@ -6,3 +6,4 @@ api/__pycache__/*
 *.crt
 *.key
 microk8s-kubeconfig
+.vscode
