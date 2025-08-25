@@ -1,3 +1,42 @@
+#copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+Mediwatch Patient Readmission Prediction UI
+This Streamlit application provides an interactive interface for predicting patient readmission risk and analyzing data drift in hospital records. It integrates with backend APIs for prediction, historical data retrieval, and saving user inputs for training.
+Main Features:
+---------------
+- Patient Readmission Prediction:
+    - Collects patient details (hospital stay, visits, diagnosis, race, gender, age, medication status).
+    - Sends input data to a prediction API and displays the predicted class, summary, and confidence.
+    - Allows saving input data and prediction to the server for future model training.
+- Data Drift Analysis:
+    - Compares the latest patient input with historical data using Evidently's DataDriftPreset.
+    - Displays a sortable drift table and a color-coded bar chart of feature drift scores.
+    - Provides an option to download the drift report as CSV.
+Tabs:
+-----
+- "Predict": Input patient details and view prediction results.
+- "Insights": Run data drift analysis and visualize drift metrics.
+Sidebar:
+--------
+- Displays prediction results and allows saving input data for training.
+API Endpoints:
+--------------
+- Prediction: POST /predict
+- Historical Data: GET /historic_data
+- Save Input: POST /save_form
+Dependencies:
+-------------
+- streamlit
+- requests
+- pandas
+- evidently
+- plotly
+Author:
+-------
+- Copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+
+
 import streamlit as st
 import requests
 import pandas as pd
@@ -18,7 +57,7 @@ st.title("🩺 Mediwatch Patient Readmission Prediction")
 tab1, tab2 = st.tabs(["Predict", "Insights"])  # Add tabs as needed
 
 
-
+# ---- Drift Analysis Function ----
 def drift_analysis(snapshot):
     # Load JSON string from Evidently snapshot
     report_json_str = snapshot.json()
@@ -70,7 +109,7 @@ def drift_analysis(snapshot):
 
 
 
-
+# ---- Input Form and Prediction ----
 with tab1:
     st.subheader("Enter Patient Details")
 

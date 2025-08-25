@@ -1,3 +1,5 @@
+#copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+# Dockerfile for Mediwatch UI
 FROM python:3.12-slim
 
 WORKDIR /app

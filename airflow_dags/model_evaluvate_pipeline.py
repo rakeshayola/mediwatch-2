@@ -1,3 +1,26 @@
+#copyright (c) 2025 Rakesh Ayolasomyajula. All rights reserved.
+"""
+This Airflow DAG defines an end-to-end machine learning pipeline for model evaluation and deployment.
+It loads configuration settings, initializes logging, and executes a Python script to evaluate the model.
+The DAG is scheduled to run daily and is tagged for model pipeline, evaluation, and deployment tasks.
+Tasks:
+    - model_evaluvate: Runs the model evaluation script using a PythonOperator.
+Configuration:
+    - Loads script paths and other settings from a configuration loader.
+Logging:
+    - Initializes a logger for tracking pipeline execution.
+DAG Arguments:
+    - start_date: The date when the DAG starts running.
+    - retries: Number of retries for failed tasks (set to 0).
+    - schedule_interval: Runs daily.
+    - catchup: Disabled to avoid backfilling.
+Note:
+    - The DAG uses a descriptive name and tags for easy identification.
+    - The model evaluation logic is encapsulated in the `model_evaluvate` function.
+"""
+
+
+
 from airflow import DAG
 from airflow.operators.python_operator import PythonOperator
 from airflow.providers.papermill.operators.papermill import PapermillOperator
