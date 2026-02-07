@@ -1,7 +1,7 @@
+#!/bin/bash
+
 # Copyright (c) 2025 Rakesh Ayolasomyajul
 # Licensed under the MIT License.
-
-#!/bin/bash
 
 set -e
 
@@ -117,7 +117,7 @@ else
   echo "      newgrp microk8s"
   echo "      newgrp docker"
   echo "   —or log out and log back in (or reboot)—then re-run:"
-  echo "      ./bootstrap_microk8s.sh install"
+  echo "      ./bootstrap_mk8s.sh install"
   echo ""
   exit 0
 fi
@@ -206,7 +206,9 @@ make all-airflow
 
 echo "Waiting for Airflow webserver pod to be ready..."
 kubectl wait --namespace airflow --for=condition=Ready pod --selector=component=webserver --timeout=600s
-echo "127.0.0.1 airflow.local" | sudo tee -a /etc/hosts
+if ! grep -q "airflow.local" /etc/hosts; then
+    echo "127.0.0.1 airflow.local" | sudo tee -a /etc/hosts
+fi
 
 log_time "Airflow installation"
 
@@ -218,7 +220,9 @@ kubectl create namespace mlflow || true
 kubectl apply -f config/mlflow/pv-mlflow.yaml 
 helm install mlflow -n mlflow config/mlflow/
 kubectl wait --namespace mlflow --for=condition=Ready pod --selector=app=mlflow --timeout=600s
-echo "127.0.0.1 mlflow.local" | sudo tee -a /etc/hosts
+if ! grep -q "mlflow.local" /etc/hosts; then
+    echo "127.0.0.1 mlflow.local" | sudo tee -a /etc/hosts
+fi
 
 log_time "MLflow installation"
 
@@ -234,10 +238,11 @@ kubectl create secret generic microk8s-kubeconfig \
     --from-file=config=microk8s-kubeconfig \
     -n jenkins
 
-kubectl create namespace jenkins || true
 helm install jenkins jenkins/jenkins -n jenkins -f config/jenkins/jenkins_settings.yaml
 kubectl wait --namespace jenkins --for=condition=Ready pod --selector=app.kubernetes.io/component=jenkins-controller --timeout=600s
-echo "127.0.0.1 jenkins.local" | sudo tee -a /etc/hosts
+if ! grep -q "jenkins.local" /etc/hosts; then
+    echo "127.0.0.1 jenkins.local" | sudo tee -a /etc/hosts
+fi
 kubectl apply -f config/jenkins/jenkins_service.yaml
 sudo rm microk8s-kubeconfig
 log_time "Jenkins installation"
